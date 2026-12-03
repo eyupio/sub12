@@ -79,3 +79,34 @@ func TestAuth_PasswordOverBcryptLimitIs400(t *testing.T) {
 		})
 	}
 }
+
+// TestLoginVerify2FA_OversizedFieldsRejected pins the field-level length
+// bounds on LoginVerify2FA. Without them an unauthenticated caller can post
+// up to the 1 MiB body cap of attacker-controlled bytes as challenge_token
+// or code and force the server to parse a huge JWT and iterate bcrypt over
+// the user's backup-code hashes on every request. The handler must short-
+// circuit before the service layer and respond 401, not reach the service.
+func TestLoginVerify2FA_OversizedFieldsRejected(t *testing.T) {
+	h := &AuthHandler{}
+	bigToken := strings.Repeat("a", 1025)
+	bigCode := strings.Repeat("9", 65)
+
+	cases := []struct {
+		name string
+		body string
+	}{
+		{"oversized_challenge_token", `{"challenge_token":"` + bigToken + `","code":"123456"}`},
+		{"oversized_code", `{"challenge_token":"tok","code":"` + bigCode + `"}`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login/2fa", strings.NewReader(tc.body))
+			req.Header.Set("Content-Type", "application/json")
+			rec := httptest.NewRecorder()
+			h.LoginVerify2FA(rec, req)
+			if rec.Code != http.StatusUnauthorized {
+				t.Errorf("%s: oversized field must be 401, got %d (%s)", tc.name, rec.Code, rec.Body.String())
+			}
+		})
+	}
+}
