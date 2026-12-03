@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect, useCallback, useMemo } from 'react'
+import { useRef, useState, useEffect, useCallback, useMemo, useId } from 'react'
 import { ArrowLeft, X as XIcon, RotateCcw, RotateCw, Maximize, Scan, Crop } from 'lucide-react'
 import { mmToMOA, mmToMRAD, yardsToMeters, metersToYards } from '../utils/ballistics'
 import { detectHoles } from '../utils/holeDetection'
@@ -98,6 +98,9 @@ export default function ImageMeasurement({
   const [pointB, setPointB] = useState<Point | null>(null)
   const [calibUnit, setCalibUnit] = useState<'cm' | 'mm'>(defaultMeasurementUnit ?? 'cm')
   const [calibDistance, setCalibDistance] = useState('')
+  const calibDistanceId = useId()
+  const targetDistanceId = useId()
+  const markerSizeId = useId()
   const [pixelsPerMM, setPixelsPerMM] = useState(0)
   const [displayUnit, setDisplayUnit] = useState<'cm' | 'mm'>(defaultMeasurementUnit ?? 'mm')
   // Step 3
@@ -816,9 +819,9 @@ export default function ImageMeasurement({
                 SET POINT B {pointB && '\u2713'}
               </button>
             </div>
-            <p className="text-muted text-xs text-center">Distance between points ({calibUnit})</p>
+            <label htmlFor={calibDistanceId} className="block text-muted text-xs text-center">Distance between points ({calibUnit})</label>
             <div className="flex gap-2">
-              <input type="number" step="0.1" min="0" value={calibDistance} onChange={e => setCalibDistance(e.target.value)} placeholder={calibUnit === 'cm' ? '5.5' : '55'} className={inputCls} />
+              <input id={calibDistanceId} type="number" step="0.1" min="0" value={calibDistance} onChange={e => setCalibDistance(e.target.value)} placeholder={calibUnit === 'cm' ? '5.5' : '55'} className={inputCls} />
               <div role="group" aria-label="Calibration unit" className="flex rounded-lg border border-subtle overflow-hidden shrink-0">
                 <button aria-pressed={calibUnit === 'cm'} onClick={() => setCalibUnit('cm')} className={`px-3 py-2 text-xs font-medium ${calibUnit === 'cm' ? 'bg-[var(--brass)] text-inverse' : 'text-secondary'}`}>cm</button>
                 <button aria-pressed={calibUnit === 'mm'} onClick={() => setCalibUnit('mm')} className={`px-3 py-2 text-xs font-medium ${calibUnit === 'mm' ? 'bg-[var(--brass)] text-inverse' : 'text-secondary'}`}>mm</button>
@@ -833,17 +836,17 @@ export default function ImageMeasurement({
         {/* Step 3 controls */}
         {step === 3 && (
           <div className="space-y-3">
-            <p className="text-muted text-xs text-center">Distance to target ({distanceUnit === 'yards' ? 'yd' : 'm'})</p>
+            <label htmlFor={targetDistanceId} className="block text-muted text-xs text-center">Distance to target ({distanceUnit === 'yards' ? 'yd' : 'm'})</label>
             <div className="flex gap-2">
-              <input type="number" step="0.1" min="0" value={distanceToTarget} onChange={e => setDistanceToTarget(e.target.value)} className={inputCls} />
+              <input id={targetDistanceId} type="number" step="0.1" min="0" value={distanceToTarget} onChange={e => setDistanceToTarget(e.target.value)} className={inputCls} />
               <div role="group" aria-label="Distance unit" className="flex rounded-lg border border-subtle overflow-hidden shrink-0">
                 <button aria-pressed={distanceUnit === 'meters'} onClick={() => { if (distanceUnit !== 'meters') { setDistanceUnit('meters'); setDistanceToTarget(String(Math.round(yardsToMeters(Number(distanceToTarget) || 0) * 10) / 10)) } }} className={`px-3 py-2 text-xs font-medium ${distanceUnit === 'meters' ? 'bg-[var(--brass)] text-inverse' : 'text-secondary'}`}>m</button>
                 <button aria-pressed={distanceUnit === 'yards'} onClick={() => { if (distanceUnit !== 'yards') { setDistanceUnit('yards'); setDistanceToTarget(String(Math.round(metersToYards(Number(distanceToTarget) || 0) * 10) / 10)) } }} className={`px-3 py-2 text-xs font-medium ${distanceUnit === 'yards' ? 'bg-[var(--brass)] text-inverse' : 'text-secondary'}`}>yd</button>
               </div>
             </div>
-            <p className="text-muted text-xs text-center">Impact marker size</p>
+            <label htmlFor={markerSizeId} className="block text-muted text-xs text-center">Impact marker size</label>
             <div className="flex gap-2">
-              <select value={markerSize} onChange={e => setMarkerSize(e.target.value)} className={inputCls}>
+              <select id={markerSizeId} value={markerSize} onChange={e => setMarkerSize(e.target.value)} className={inputCls}>
                 {Object.keys(CALIBER_MAP).map(k => <option key={k} value={k}>{k}</option>)}
               </select>
               <button className="px-6 py-2 rounded-lg border border-subtle text-secondary text-sm font-medium">SET</button>
