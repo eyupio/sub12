@@ -330,9 +330,7 @@ func (s *PostService) FlagPost(ctx context.Context, userID, role, postID, reason
 	if reason == "" {
 		return ErrPostFlagReasonEmpty
 	}
-	if len([]rune(reason)) > 500 {
-		reason = string([]rune(reason)[:500])
-	}
+	reason = truncateRunes(reason, maxFlagReasonLen)
 	scope, err := s.CanModeratePost(ctx, userID, role, postID)
 	if err != nil {
 		return err

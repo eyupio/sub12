@@ -324,9 +324,7 @@ func (s *CommentService) FlagComment(ctx context.Context, userID, role, commentI
 	if reason == "" {
 		return ErrCommentFlagReasonEmpty
 	}
-	if len([]rune(reason)) > 500 {
-		reason = string([]rune(reason)[:500])
-	}
+	reason = truncateRunes(reason, maxFlagReasonLen)
 	scope, err := s.CanModerateComment(ctx, userID, role, commentID)
 	if err != nil {
 		return err
