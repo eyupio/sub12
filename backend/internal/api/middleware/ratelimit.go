@@ -130,14 +130,21 @@ func clientIP(r *http.Request) string {
 func (rl *RateLimiter) check(r *http.Request, key string, limit int) (bool, time.Duration) {
 	if rl.rdb != nil {
 		ctx := r.Context()
-		count, err := rl.rdb.Incr(ctx, key).Result()
+		// INCR and EXPIRE NX travel in one pipeline: every rate-limited
+		// request pays one Redis round trip instead of two. ExpireNX is
+		// idempotent: it sets the TTL only if the key has no existing
+		// expiry, so it recovers when an earlier Expire failed or when the
+		// key was seeded without a TTL (Redis debugging, DUMP/RESTORE,
+		// etc.), preventing the key from becoming a permanent counter. Its
+		// error is ignored, as before; only the INCR result decides.
+		var incr *redis.IntCmd
+		_, _ = rl.rdb.Pipelined(ctx, func(p redis.Pipeliner) error {
+			incr = p.Incr(ctx, key)
+			p.ExpireNX(ctx, key, time.Minute)
+			return nil
+		})
+		count, err := incr.Result()
 		if err == nil {
-			// ExpireNX is idempotent: sets the TTL only if the key has no
-			// existing expiry. Unlike the prior `if count == 1` branch it
-			// recovers when the initial Expire failed or when the key was
-			// seeded without a TTL (Redis debugging, DUMP/RESTORE, etc.),
-			// preventing the key from becoming a permanent counter.
-			_ = rl.rdb.ExpireNX(ctx, key, time.Minute).Err()
 			if int(count) > limit {
 				ttl, _ := rl.rdb.TTL(ctx, key).Result()
 				if ttl <= 0 {
