@@ -17,7 +17,20 @@ const (
 	maxFreeNotesLen   = 2000
 	maxShortDetailLen = 200
 	maxDecisionReason = 500
+	// A moderator's flag reason is stored with the flag and sent to the author
+	// in their notification. Unlike the caps above, an over-long one is cut
+	// short rather than refused.
+	maxFlagReasonLen = 500
 )
+
+// truncateRunes returns s cut to at most max runes, never splitting a
+// multi-byte character.
+func truncateRunes(s string, max int) string {
+	if r := []rune(s); len(r) > max {
+		return string(r[:max])
+	}
+	return s
+}
 
 // overLength reports whether field exceeds max runes. A nil field is absent
 // rather than empty and always passes, so this composes with the codebase's
