@@ -20,6 +20,7 @@ import { gearApi } from '../api/gear'
 import { HelpIcon } from '../components/Tooltip'
 import { pageHelp } from '../components/tooltips'
 import { ShareDialog } from '../components/ShareDialog'
+import { toDate } from '../utils/date'
 import './scores.css'
 
 type ScoreScope = 'all' | 'personal' | 'league' | 'club'
@@ -36,7 +37,8 @@ type WeekGroup = {
 }
 
 function scoreDate(card: ScoreCardSummary): Date {
-  return new Date(card.shot_at || card.created_at)
+  // shot_at is a bare YYYY-MM-DD; toDate reads it as a local day, not UTC midnight.
+  return toDate(card.shot_at || card.created_at) ?? new Date(card.created_at)
 }
 
 function scoreTime(card: ScoreCardSummary): string {
