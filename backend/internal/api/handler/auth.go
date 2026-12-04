@@ -180,6 +180,14 @@ func (h *AuthHandler) LoginVerify2FA(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "challenge_token and code are required")
 		return
 	}
+	// Bound both fields so an unauthenticated caller cannot burn CPU parsing
+	// a multi-megabyte challenge JWT or iterating bcrypt over an oversized
+	// backup-code string. ChallengeToken is a short HS256 JWT we mint (under
+	// ~512 bytes); Code is a 6-digit TOTP or 8-char backup code.
+	if len(body.ChallengeToken) > 1024 || len(body.Code) > 64 {
+		writeError(w, http.StatusUnauthorized, "invalid verification code")
+		return
+	}
 
 	user, tokens, err := h.auth.CompleteLoginWith2FA(r.Context(), body.ChallengeToken, body.Code)
 	if err != nil {
