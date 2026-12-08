@@ -551,7 +551,7 @@ know the outage that produced them. Read it before a substantial change.
 | Backend | Go 1.26, Chi v5, pgx v5, zerolog, golang-jwt v5, go-redis v9 |
 | Database | PostgreSQL 16 with golang-migrate (embedded SQL) |
 | Cache | Redis 7 |
-| Frontend | React 19, TypeScript 6, Vite 8, TanStack Router + Query, Zustand 4 |
+| Frontend | React 19, TypeScript 6, Vite 8, TanStack Router + Query, Zustand 5 |
 | Styling | Tailwind CSS v3, Lucide icons, Recharts |
 | Mobile | Capacitor 6 (iOS / Android), PWA via vite-plugin-pwa |
 | Also | `fogleman/gg` renders share cards, `pquerna/otp` backs 2FA, `minio-go` ships encrypted backups |

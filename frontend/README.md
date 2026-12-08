@@ -1,6 +1,6 @@
 # sub-12 frontend
 
-React 18 + TypeScript + Vite SPA. Ships three ways from one codebase:
+React 19 + TypeScript + Vite SPA. Ships three ways from one codebase:
 
 - **Web / PWA** — built to `dist/`, served by nginx (see `Dockerfile`, `nginx.conf`).
 - **Android / iOS** — the same `dist/` bundle wrapped in a native shell by
