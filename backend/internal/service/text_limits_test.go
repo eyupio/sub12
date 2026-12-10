@@ -150,4 +150,25 @@ func TestServices_FreeTextLengthCaps(t *testing.T) {
 		assert.ErrorIs(t, validateFeatureRequestText(nil, &overBody), ErrFeatureRequestBodyTooLong)
 		assert.NoError(t, validateFeatureRequestText(nil, nil), "an absent field always passes")
 	})
+
+	// post_attachments.image_url is TEXT with no length limit, and the row is
+	// re-served on every subsequent read of the post AND copied into the
+	// activity-feed meta as AttachmentImageURLs — the classic amplify-on-read
+	// shape. Create was the only entry point that writes attachments, and it
+	// took the client's list verbatim: handler decodeJSON caps the body at 1
+	// MiB, which is one request vs an attacker building a few well-sized posts
+	// per user. The validator also rejects unknown attachment types early so
+	// the PostgreSQL enum cast's 500 becomes a 422 the client can act on.
+	t.Run("post attachments (count, url length, type)", func(t *testing.T) {
+		longURL := strings.Repeat("a", maxAttachmentURLLen+1)
+		tooMany := make([]model.CreateAttachmentInput, maxPostAttachments+1)
+		for i := range tooMany {
+			tooMany[i] = model.CreateAttachmentInput{Type: "image"}
+		}
+		assert.ErrorIs(t, validatePostAttachments(tooMany), ErrPostTooManyAttachments)
+		assert.ErrorIs(t, validatePostAttachments([]model.CreateAttachmentInput{{Type: "image", ImageURL: &longURL}}), ErrPostAttachmentURLTooLong)
+		assert.ErrorIs(t, validatePostAttachments([]model.CreateAttachmentInput{{Type: "javascript"}}), ErrPostInvalidAttachment)
+		assert.NoError(t, validatePostAttachments(nil), "no attachments is a valid post")
+		assert.NoError(t, validatePostAttachments([]model.CreateAttachmentInput{{Type: "image"}}), "a well-formed attachment passes")
+	})
 }

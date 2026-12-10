@@ -36,7 +36,9 @@ func (h *PostHandler) Create(w http.ResponseWriter, r *http.Request) {
 
 	post, err := h.svc.Create(r.Context(), userID, &input)
 	if err != nil {
-		if errors.Is(err, service.ErrPostBodyEmpty) || errors.Is(err, service.ErrPostBodyTooLong) || errors.Is(err, service.ErrPostInvalidVisibility) {
+		if errors.Is(err, service.ErrPostBodyEmpty) || errors.Is(err, service.ErrPostBodyTooLong) ||
+			errors.Is(err, service.ErrPostInvalidVisibility) || errors.Is(err, service.ErrPostTooManyAttachments) ||
+			errors.Is(err, service.ErrPostInvalidAttachment) || errors.Is(err, service.ErrPostAttachmentURLTooLong) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
@@ -260,4 +262,3 @@ func (h *PostHandler) Unflag(w http.ResponseWriter, r *http.Request) {
 
 	writeJSON(w, http.StatusOK, map[string]any{"flagged": false})
 }
-
