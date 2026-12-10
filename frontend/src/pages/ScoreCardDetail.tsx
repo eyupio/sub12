@@ -385,6 +385,7 @@ function AuditTrailSection({ scoreCardId, cardOwnerID, verification }: {
           {showReject && (
             <div className="space-y-2 bg-surface rounded p-3">
               <textarea
+                aria-label="Reason for rejection (required)"
                 placeholder="Reason for rejection (required)"
                 value={rejectReason}
                 onChange={e => setRejectReason(e.target.value)}
