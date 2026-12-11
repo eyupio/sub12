@@ -12,9 +12,9 @@ COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o bin/api ./cmd/api
 
 # Runtime stage
-FROM alpine:3.24
+FROM alpine:3.25
 
-RUN apk add --no-cache ca-certificates tzdata postgresql16-client \
+RUN apk add --no-cache ca-certificates tzdata postgresql-client \
     && addgroup -S app && adduser -S -G app -u 10001 app
 
 WORKDIR /app
