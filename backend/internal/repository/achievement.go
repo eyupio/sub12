@@ -30,6 +30,35 @@ func (r *AchievementRepository) Award(ctx context.Context, userID, achievementID
 	return tag.RowsAffected() == 1, nil
 }
 
+// AwardMany grants every listed achievement the user does not already hold in
+// one statement and returns the ids that were newly awarded. Selecting through
+// achievement_defs drops an unknown id instead of failing the whole batch on
+// the foreign key, which keeps the per-id behaviour of calling Award in a loop.
+func (r *AchievementRepository) AwardMany(ctx context.Context, userID string, achievementIDs []string) ([]string, error) {
+	if len(achievementIDs) == 0 {
+		return nil, nil
+	}
+	rows, err := r.db.Query(ctx, `
+		INSERT INTO user_achievements (user_id, achievement_id)
+		SELECT $1, d.id FROM achievement_defs d WHERE d.id = ANY($2)
+		ON CONFLICT DO NOTHING
+		RETURNING achievement_id
+	`, userID, achievementIDs)
+	if err != nil {
+		return nil, fmt.Errorf("award achievements: %w", err)
+	}
+	defer rows.Close()
+	var awarded []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("scan awarded achievement: %w", err)
+		}
+		awarded = append(awarded, id)
+	}
+	return awarded, rows.Err()
+}
+
 // GetDef returns a single achievement definition by id.
 func (r *AchievementRepository) GetDef(ctx context.Context, id string) (*model.AchievementDef, error) {
 	var d model.AchievementDef

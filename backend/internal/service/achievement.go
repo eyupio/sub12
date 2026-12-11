@@ -41,6 +41,7 @@ const (
 
 type AchievementRepo interface {
 	Award(ctx context.Context, userID, achievementID string) (bool, error)
+	AwardMany(ctx context.Context, userID string, achievementIDs []string) ([]string, error)
 	ListForUser(ctx context.Context, userID string) ([]*model.UserAchievement, error)
 	GetDef(ctx context.Context, id string) (*model.AchievementDef, error)
 	ListDefs(ctx context.Context) ([]*model.AchievementDef, error)
@@ -158,13 +159,37 @@ func (s *AchievementService) award(ctx context.Context, userID, achievementID st
 	if err != nil || !awarded {
 		return
 	}
-	// Refresh star_level whenever a new achievement is granted.
+	s.announceAwards(ctx, userID, []string{achievementID})
+}
+
+// awardAll grants a set of achievements in one database round trip. A user
+// with a long history re-qualifies for most score-card milestones on every
+// card they save, so calling award once per rule cost up to twelve
+// INSERT ... ON CONFLICT statements per card, nearly all of them no-ops. The
+// follow-up work (star level, feed event) only runs for what was new.
+func (s *AchievementService) awardAll(ctx context.Context, userID string, achievementIDs []string) {
+	awarded, err := s.achievements.AwardMany(ctx, userID, achievementIDs)
+	if err != nil || len(awarded) == 0 {
+		return
+	}
+	s.announceAwards(ctx, userID, awarded)
+}
+
+// announceAwards refreshes star_level once for newly granted achievements and
+// publishes a feed event for each.
+func (s *AchievementService) announceAwards(ctx context.Context, userID string, awarded []string) {
 	if s.starLevel != nil {
 		_ = s.starLevel.UpdateStarLevel(ctx, userID)
 	}
 	if s.activity == nil {
 		return
 	}
+	for _, achievementID := range awarded {
+		s.publishAward(ctx, userID, achievementID)
+	}
+}
+
+func (s *AchievementService) publishAward(ctx context.Context, userID, achievementID string) {
 	def, err := s.achievements.GetDef(ctx, achievementID)
 	if err != nil || def == nil {
 		return
@@ -192,51 +217,53 @@ func (s *AchievementService) EvaluateForScoreCard(ctx context.Context, userID st
 		return
 	}
 
+	var earned []string
 	if cardCount == 1 {
-		s.award(ctx, userID, "first_card")
+		earned = append(earned, "first_card")
 	}
 	if card.TotalScore >= scoreCentury {
-		s.award(ctx, userID, "century")
+		earned = append(earned, "century")
 	}
 	if card.TotalScore >= scoreDoubleCentury {
-		s.award(ctx, userID, "double_century")
+		earned = append(earned, "double_century")
 	}
 	if card.TotalScore == scorePerfect {
-		s.award(ctx, userID, "perfect_score")
+		earned = append(earned, "perfect_score")
 	}
 	if card.XCount >= xCountSharpEye {
-		s.award(ctx, userID, "sharp_eye")
+		earned = append(earned, "sharp_eye")
 	}
 	if card.XCount >= xCountSharpshooter {
-		s.award(ctx, userID, "sharpshooter")
+		earned = append(earned, "sharpshooter")
 	}
 	if card.XCount >= xCountXMachine {
-		s.award(ctx, userID, "x_machine")
+		earned = append(earned, "x_machine")
 	}
 	if cardCount >= 10 {
-		s.award(ctx, userID, "dedicated")
+		earned = append(earned, "dedicated")
 	}
 	if cardCount >= 25 {
-		s.award(ctx, userID, "top_shooter")
+		earned = append(earned, "top_shooter")
 	}
 	if cardCount >= 50 {
-		s.award(ctx, userID, "range_regular")
+		earned = append(earned, "range_regular")
 	}
 	if cardCount >= 100 {
-		s.award(ctx, userID, "century_club")
+		earned = append(earned, "century_club")
 	}
 	if card.LeagueRoundID != nil {
-		s.award(ctx, userID, "league_debut")
+		earned = append(earned, "league_debut")
 		if s.cards != nil {
 			leagueCount, err := s.cards.GetLeagueCardCount(ctx, userID)
 			if err == nil && leagueCount >= 5 {
-				s.award(ctx, userID, "league_veteran")
+				earned = append(earned, "league_veteran")
 			}
 			if err == nil && leagueCount >= 10 {
-				s.award(ctx, userID, "league_regular")
+				earned = append(earned, "league_regular")
 			}
 		}
 	}
+	s.awardAll(ctx, userID, earned)
 }
 
 // EvaluateForPersonalBest awards pb_crusher when the supplied card represents
