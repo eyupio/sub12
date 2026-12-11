@@ -35,6 +35,21 @@ describe('formatDate', () => {
     expect(formatDate('2026-04-13', prefs)).toBe('13/04/2026')
   })
 
+  it('keeps a bare date on its own day when the browser zone is east of the preference', () => {
+    // The default preference is Europe/London, so a user in Berlin who never
+    // changed it saw every score card dated a day early: local midnight in
+    // Berlin is still the previous evening in London.
+    const originalTZ = process.env.TZ
+    process.env.TZ = 'Etc/GMT-10'
+    try {
+      expect(formatDate('2026-04-13')).toBe('13/04/2026')
+      expect(formatDate('2026-04-13', { ...DEFAULT_PREFS, timezone: 'America/New_York' })).toBe('13/04/2026')
+      expect(formatDateShort('2026-04-13')).toBe('13/04')
+    } finally {
+      process.env.TZ = originalTZ
+    }
+  })
+
   it('returns empty string on null/invalid input', () => {
     expect(formatDate(null)).toBe('')
     expect(formatDate(undefined)).toBe('')

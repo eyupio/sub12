@@ -35,6 +35,16 @@ export function toDate(input: string | Date | null | undefined): Date | null {
   return isNaN(d.getTime()) ? null : d
 }
 
+// A bare YYYY-MM-DD is a calendar day, not an instant: pin it to UTC midnight and
+// format it in UTC, or a browser zone east of the preference's shows the day before.
+function calendarDay(input: string | Date | null | undefined, prefs: RegionalPrefs): { d: Date | null; timeZone: string } {
+  if (typeof input === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input)) {
+    const d = new Date(`${input}T00:00:00Z`)
+    return { d: isNaN(d.getTime()) ? null : d, timeZone: 'UTC' }
+  }
+  return { d: toDate(input), timeZone: prefs.timezone }
+}
+
 function dateFormatOptions(format: DateFormat): {
   locale: string
   opts: Intl.DateTimeFormatOptions
@@ -53,16 +63,16 @@ function dateFormatOptions(format: DateFormat): {
 }
 
 export function formatDate(input: string | Date | null | undefined, prefs: RegionalPrefs = DEFAULT_PREFS): string {
-  const d = toDate(input)
+  const { d, timeZone } = calendarDay(input, prefs)
   if (!d) return ''
   const { locale, opts } = dateFormatOptions(prefs.dateFormat)
-  return new Intl.DateTimeFormat(locale, { ...opts, timeZone: prefs.timezone }).format(d)
+  return new Intl.DateTimeFormat(locale, { ...opts, timeZone }).format(d)
 }
 
 // formatDateShort renders a compact day+month label (no year) suitable for
 // chart axes and similar tight layouts.
 export function formatDateShort(input: string | Date | null | undefined, prefs: RegionalPrefs = DEFAULT_PREFS): string {
-  const d = toDate(input)
+  const { d, timeZone } = calendarDay(input, prefs)
   if (!d) return ''
   const locale =
     prefs.dateFormat === 'mdy_slash' ? 'en-US' : prefs.dateFormat === 'ymd_dash' ? 'sv-SE' : 'en-GB'
@@ -70,7 +80,7 @@ export function formatDateShort(input: string | Date | null | undefined, prefs: 
     prefs.dateFormat === 'dmy_short'
       ? { day: 'numeric', month: 'short' }
       : { day: '2-digit', month: '2-digit' }
-  return new Intl.DateTimeFormat(locale, { ...opts, timeZone: prefs.timezone }).format(d)
+  return new Intl.DateTimeFormat(locale, { ...opts, timeZone }).format(d)
 }
 
 export function formatTime(input: string | Date | null | undefined, prefs: RegionalPrefs = DEFAULT_PREFS): string {
