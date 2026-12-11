@@ -126,17 +126,39 @@ function dropExpiredSession(): void {
   void import('../router').then(({ router }) => router.navigate({ to: '/login' }))
 }
 
+// After a page reload the access token (in-memory only) is gone but the
+// persisted user remains. Refresh upfront so OptionalAuthenticate-gated
+// endpoints see the viewer and return owner/scorer flags correctly.
+async function accessTokenFor(path: string): Promise<string | null> {
+  const token = useAuthStore.getState().accessToken
+  if (token || path.startsWith(AUTH_PATH_PREFIX) || !useAuthStore.getState().user) return token
+  await handleUnauthorized()
+  return useAuthStore.getState().accessToken
+}
+
+// A 401 earns one refresh-and-retry only when there was a session to refresh,
+// and never on /auth/ itself, where a 401 means wrong credentials rather than
+// an expired token and a retry would loop on the refresh endpoint.
+function shouldRefreshAndRetry(res: Response, path: string, token: string | null, isRetry: boolean): boolean {
+  return (
+    res.status === 401 &&
+    !isRetry &&
+    !path.startsWith(AUTH_PATH_PREFIX) &&
+    Boolean(token || useAuthStore.getState().user)
+  )
+}
+
+async function readResponse<T>(res: Response): Promise<T> {
+  if (!res.ok) {
+    throw new ApiError(res.status, await parseErrorMessage(res))
+  }
+  if (res.status === 204) return undefined as T
+  return resolveImagePaths(await res.json()) as T
+}
+
 async function request<T>(path: string, options: RequestOptions = {}, isRetry = false): Promise<T> {
   const { body, headers, ...rest } = options
-  let token = useAuthStore.getState().accessToken
-
-  // After a page reload the access token (in-memory only) is gone but the
-  // persisted user remains. Refresh upfront so OptionalAuthenticate-gated
-  // endpoints see the viewer and return owner/scorer flags correctly.
-  if (!token && !path.startsWith(AUTH_PATH_PREFIX) && useAuthStore.getState().user) {
-    await handleUnauthorized()
-    token = useAuthStore.getState().accessToken
-  }
+  const token = await accessTokenFor(path)
 
   const res = await fetch(`${BASE_URL}${path}`, {
     headers: {
@@ -148,12 +170,7 @@ async function request<T>(path: string, options: RequestOptions = {}, isRetry = 
     ...rest,
   })
 
-  if (
-    res.status === 401 &&
-    !isRetry &&
-    !path.startsWith(AUTH_PATH_PREFIX) &&
-    (token || useAuthStore.getState().user)
-  ) {
+  if (shouldRefreshAndRetry(res, path, token, isRetry)) {
     const refreshed = await handleUnauthorized()
     if (refreshed) {
       return request<T>(path, options, true)
@@ -162,21 +179,11 @@ async function request<T>(path: string, options: RequestOptions = {}, isRetry = 
     throw new Error('Session expired')
   }
 
-  if (!res.ok) {
-    throw new ApiError(res.status, await parseErrorMessage(res))
-  }
-
-  if (res.status === 204) return undefined as T
-  return resolveImagePaths(await res.json()) as T
+  return readResponse<T>(res)
 }
 
 async function requestMultipart<T>(path: string, formData: FormData, isRetry = false): Promise<T> {
-  let token = useAuthStore.getState().accessToken
-
-  if (!token && !path.startsWith(AUTH_PATH_PREFIX) && useAuthStore.getState().user) {
-    await handleUnauthorized()
-    token = useAuthStore.getState().accessToken
-  }
+  const token = await accessTokenFor(path)
 
   const res = await fetch(`${BASE_URL}${path}`, {
     method: 'POST',
@@ -186,12 +193,7 @@ async function requestMultipart<T>(path: string, formData: FormData, isRetry = f
     body: formData,
   })
 
-  if (
-    res.status === 401 &&
-    !isRetry &&
-    !path.startsWith(AUTH_PATH_PREFIX) &&
-    (token || useAuthStore.getState().user)
-  ) {
+  if (shouldRefreshAndRetry(res, path, token, isRetry)) {
     const refreshed = await handleUnauthorized()
     if (refreshed) {
       return requestMultipart<T>(path, formData, true)
@@ -200,12 +202,7 @@ async function requestMultipart<T>(path: string, formData: FormData, isRetry = f
     throw new Error('Session expired')
   }
 
-  if (!res.ok) {
-    throw new ApiError(res.status, await parseErrorMessage(res))
-  }
-
-  if (res.status === 204) return undefined as T
-  return resolveImagePaths(await res.json()) as T
+  return readResponse<T>(res)
 }
 
 export const api = {
