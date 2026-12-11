@@ -9,10 +9,29 @@ import (
 )
 
 type achievementRepoStub struct {
-	awarded []string
+	awarded    []string
+	awardCalls int
+	held       map[string]bool
+}
+
+func (s *achievementRepoStub) AwardMany(_ context.Context, _ string, achievementIDs []string) ([]string, error) {
+	s.awardCalls++
+	var fresh []string
+	for _, id := range achievementIDs {
+		if s.held[id] {
+			continue
+		}
+		s.awarded = append(s.awarded, id)
+		fresh = append(fresh, id)
+	}
+	return fresh, nil
 }
 
 func (s *achievementRepoStub) Award(_ context.Context, _ string, achievementID string) (bool, error) {
+	s.awardCalls++
+	if s.held[achievementID] {
+		return false, nil
+	}
 	s.awarded = append(s.awarded, achievementID)
 	return true, nil
 }
@@ -108,6 +127,39 @@ func TestAchievementServiceEvaluateForScoreCardAwardsExpandedMilestones(t *testi
 		"century_club",
 		"league_regular",
 	})
+}
+
+type starLevelRepoStub struct{ calls int }
+
+func (s *starLevelRepoStub) UpdateStarLevel(context.Context, string) error {
+	s.calls++
+	return nil
+}
+
+// A user with a long history re-qualifies for most milestones on every card;
+// the evaluation must cost one award round trip, not one per rule, and must
+// only refresh the star level when something new was granted.
+func TestAchievementServiceEvaluateForScoreCardAwardsInOneRoundTrip(t *testing.T) {
+	leagueRoundID := "round-1"
+	card := &model.ScoreCard{TotalScore: 205, XCount: 15, LeagueRoundID: &leagueRoundID}
+
+	repo := &achievementRepoStub{held: map[string]bool{}}
+	stars := &starLevelRepoStub{}
+	svc := &AchievementService{achievements: repo, cards: cardCountRepoStub{cardCount: 100, leagueCount: 10}, starLevel: stars}
+
+	svc.EvaluateForScoreCard(context.Background(), "user-1", card)
+	require.Equal(t, 1, repo.awardCalls)
+	require.Equal(t, 1, stars.calls)
+	require.Len(t, repo.awarded, 12)
+
+	for _, id := range repo.awarded {
+		repo.held[id] = true
+	}
+	repo.awarded, repo.awardCalls = nil, 0
+	svc.EvaluateForScoreCard(context.Background(), "user-1", card)
+	require.Equal(t, 1, repo.awardCalls)
+	require.Empty(t, repo.awarded)
+	require.Equal(t, 1, stars.calls, "nothing new was granted, so the star level is left alone")
 }
 
 func TestAchievementServiceEvaluateForCommunityMilestonesAwardsExpandedThresholds(t *testing.T) {
