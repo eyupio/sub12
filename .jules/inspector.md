@@ -1,3 +1,17 @@
+## 2026-12-11 - toDate's Local-Midnight Fix Is Only Right When the Browser Zone Equals the Preference Zone
+
+**Finding:** `formatDate`/`formatDateShort` in `utils/date.ts` turned a bare `YYYY-MM-DD` into local midnight
+(`toDate`) and then formatted that instant in `prefs.timezone`. That is two different zones. The default preference
+is `Europe/London` (also the `users.timezone` column default), so any browser east of London on an untouched
+profile (all of continental Europe, Asia, Australia) rendered every `shot_at`/`test_date`/`starts_on` a day early.
+CI runs in UTC, and the existing test pinned the preference to London, so it could never fail.
+**Learning:** A calendar day has no instant; whichever zone you anchor it in, you must format it in the same zone.
+UTC midnight + `timeZone: 'UTC'` is the only pairing independent of both the browser and the preference.
+**Prevention:** A date-display test needs `process.env.TZ` set to a zone *different* from the preference, on the
+east side, not only the west side the 2026-08-21 entry covered. Still open: callers that pass `toDate(bareDate)` as a
+`Date` into `formatDate` (`ScoreHistory.tsx`), and raw `new Date(bare).toLocaleDateString()` in `Feed.tsx`,
+`ScoreCompare.tsx` and `GearShowcase.tsx`, which go a day early west of UTC.
+
 ## 2026-09-18 - LeagueSettings' Capability-Gating Fix Was Never Ported to ClubSettings
 
 **Finding:** CLAUDE.md's "Moderator roles" section documents, in detail, a fix
