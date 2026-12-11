@@ -10,13 +10,45 @@ import (
 )
 
 var (
-	ErrPostBodyEmpty         = errors.New("post body cannot be empty")
-	ErrPostBodyTooLong       = errors.New("post body exceeds maximum length of 5000 characters")
-	ErrPostDenied            = errors.New("you do not have permission to post here")
-	ErrPostInvalidVisibility = errors.New("invalid post visibility")
-	ErrPostForbidden         = errors.New("not authorized to moderate this post")
-	ErrPostFlagReasonEmpty   = errors.New("flag reason is required")
+	ErrPostBodyEmpty            = errors.New("post body cannot be empty")
+	ErrPostBodyTooLong          = errors.New("post body exceeds maximum length of 5000 characters")
+	ErrPostDenied               = errors.New("you do not have permission to post here")
+	ErrPostInvalidVisibility    = errors.New("invalid post visibility")
+	ErrPostForbidden            = errors.New("not authorized to moderate this post")
+	ErrPostFlagReasonEmpty      = errors.New("flag reason is required")
+	ErrPostTooManyAttachments   = errors.New("post has too many attachments")
+	ErrPostInvalidAttachment    = errors.New("invalid post attachment")
+	ErrPostAttachmentURLTooLong = errors.New("post attachment image URL is too long")
 )
+
+// Attachment caps. Each attachment is stored in post_attachments and re-served
+// on every read of the post (and of the activity-feed row that mirrors it, see
+// AttachmentImageURLs below); the handler's 1 MiB JSON body cap bounds one
+// request, not what every subsequent viewer costs. 20 is a generous ceiling for
+// a social post, and 2048 bytes is an RFC-friendly URL cap that stops an
+// attacker from storing a multi-KiB blob (or an unbounded data: URL) per
+// attachment. See .jules/sentinel.md for this class of storage/bandwidth DoS.
+const (
+	maxPostAttachments  = 20
+	maxAttachmentURLLen = 2048
+)
+
+func validatePostAttachments(atts []model.CreateAttachmentInput) error {
+	if len(atts) > maxPostAttachments {
+		return ErrPostTooManyAttachments
+	}
+	for _, a := range atts {
+		switch a.Type {
+		case "image", "score_card", "pellet_test":
+		default:
+			return ErrPostInvalidAttachment
+		}
+		if a.ImageURL != nil && len(*a.ImageURL) > maxAttachmentURLLen {
+			return ErrPostAttachmentURLTooLong
+		}
+	}
+	return nil
+}
 
 type PostService struct {
 	posts         *repository.PostRepository
@@ -45,6 +77,9 @@ func (s *PostService) Create(ctx context.Context, userID string, input *model.Cr
 	}
 	if len([]rune(body)) > 5000 {
 		return nil, ErrPostBodyTooLong
+	}
+	if err := validatePostAttachments(input.Attachments); err != nil {
+		return nil, err
 	}
 	input.Body = body
 
