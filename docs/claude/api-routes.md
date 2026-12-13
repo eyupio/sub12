@@ -1,6 +1,19 @@
 # API route reference
 
-The public, protected and admin route lists with the rules attached to them. `backend/internal/api/router.go` is still the authoritative map. It appends to the root `CLAUDE.md` and never overrides it; sections the text names but that are not here (for example "Placeholder credentials are refused" or "Outgoing public URLs") are in `CLAUDE.md`.
+The public, protected and admin route lists with the rules attached to them. `backend/internal/api/router.go` is still the authoritative map. It appends to the root `CLAUDE.md` and never overrides it; "Placeholder credentials are refused" and "Outgoing public URLs" are in `docs/claude/environment.md`; other sections the text names but that are not here are in `CLAUDE.md` or the files it indexes.
+
+## API Structure
+
+`backend/internal/api/router.go` is the authoritative map — read it rather than
+trusting `docs/claude/api-routes.md`, which is a guide to the parts with rules attached.
+
+Application routes live under `/api/v1/`. The root is not empty, though: it
+serves `/healthz` and `/readyz`, the crawler surface (`/sitemap.xml`,
+`/siteindex.xml`, the IndexNow `/{key}.txt`), the `ShareMeta` HTML routes
+(`/share/…`, `/score-cards/{id}`, `/pellet-tests/{id}` and every
+`handler.StaticPages` entry) and the generated preview cards at
+`/og/{entity}/{id}.png`. Those root paths are what search engines and link
+unfurlers hit, so a change there is governed by "Indexable surface" in `docs/claude/domain-rules.md`.
 
 ### Public (no auth)
 

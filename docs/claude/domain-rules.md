@@ -1,6 +1,6 @@
 # Domain rules
 
-The rules behind share URLs, card context, locations, seasons and rounds, moderator roles, notifications, announcements, deployment identity and the indexable surface. Read the section for the area you are changing. It appends to the root `CLAUDE.md` and never overrides it; sections the text names but that are not here (for example "Placeholder credentials are refused" or "Outgoing public URLs") are in `CLAUDE.md`.
+The rules behind share URLs, card context, locations, seasons and rounds, moderator roles, notifications, announcements, deployment identity and the indexable surface. Read the section for the area you are changing. It appends to the root `CLAUDE.md` and never overrides it; "Placeholder credentials are refused" and "Outgoing public URLs" are in `docs/claude/environment.md`; other sections the text names but that are not here are in `CLAUDE.md` or the files it indexes.
 
 ### Share URLs and slugs
 

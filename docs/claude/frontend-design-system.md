@@ -1,6 +1,6 @@
 # Frontend design system
 
-The shared visual and motion vocabulary in `frontend/src/index.css`. It appends to the root `CLAUDE.md` and never overrides it; sections the text names but that are not here (for example "Placeholder credentials are refused" or "Outgoing public URLs") are in `CLAUDE.md`.
+The shared visual and motion vocabulary in `frontend/src/index.css`. It appends to the root `CLAUDE.md` and never overrides it; "Placeholder credentials are refused" and "Outgoing public URLs" are in `docs/claude/environment.md`; other sections the text names but that are not here are in `CLAUDE.md` or the files it indexes.
 
 ## Frontend Design System
 

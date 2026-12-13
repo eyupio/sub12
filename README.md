@@ -615,7 +615,7 @@ derived from it when unset, so one change retargets every link sent by email or
 push.
 
 See [`.env.example`](.env.example) for the annotated list and
-[CLAUDE.md](CLAUDE.md#environment-variables) for every variable and its default.
+[docs/claude/environment.md](docs/claude/environment.md#environment-variables) for every variable and its default.
 
 ## Mobile apps
 

@@ -1,6 +1,6 @@
 # Demo recordings and video guides
 
-How the demo recordings are made, cut and registered. The storyboards and caption lines are in `docs/demo-recordings.md`. It appends to the root `CLAUDE.md` and never overrides it; sections the text names but that are not here (for example "Placeholder credentials are refused" or "Outgoing public URLs") are in `CLAUDE.md`.
+How the demo recordings are made, cut and registered. The storyboards and caption lines are in `docs/demo-recordings.md`. It appends to the root `CLAUDE.md` and never overrides it; "Placeholder credentials are refused" and "Outgoing public URLs" are in `docs/claude/environment.md`; other sections the text names but that are not here are in `CLAUDE.md` or the files it indexes.
 
 ## Demo Recordings & Video Guides
 

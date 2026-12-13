@@ -1,6 +1,6 @@
 # CI pipeline, security scanning and workflow trust
 
-What each workflow does, how security scanning is split, and why the CI workflows are a security surface. It appends to the root `CLAUDE.md` and never overrides it; sections the text names but that are not here (for example "Placeholder credentials are refused" or "Outgoing public URLs") are in `CLAUDE.md`.
+What each workflow does, how security scanning is split, and why the CI workflows are a security surface. It appends to the root `CLAUDE.md` and never overrides it; "Placeholder credentials are refused" and "Outgoing public URLs" are in `docs/claude/environment.md`; other sections the text names but that are not here are in `CLAUDE.md` or the files it indexes.
 
 ### Security scanning
 
