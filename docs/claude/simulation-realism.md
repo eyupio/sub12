@@ -1,6 +1,6 @@
 # Simulation realism
 
-How the simulated community is made to read as people. Read it before adding a simulated action or persona trait. It appends to the root `CLAUDE.md` and never overrides it; sections the text names but that are not here (for example "Placeholder credentials are refused" or "Outgoing public URLs") are in `CLAUDE.md`.
+How the simulated community is made to read as people. Read it before adding a simulated action or persona trait. It appends to the root `CLAUDE.md` and never overrides it; "Placeholder credentials are refused" and "Outgoing public URLs" are in `docs/claude/environment.md`; other sections the text names but that are not here are in `CLAUDE.md` or the files it indexes.
 
 ## Simulation Realism
 

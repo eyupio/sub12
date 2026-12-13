@@ -1,6 +1,6 @@
 # Environment variables
 
-The required and optional environment variables, with defaults. It appends to the root `CLAUDE.md` and never overrides it; sections the text names but that are not here (for example "Placeholder credentials are refused" or "Outgoing public URLs") are in `CLAUDE.md`.
+The required and optional environment variables, with defaults, and the two production guards on them: "Outgoing public URLs" and "Placeholder credentials are refused". It appends to the root `CLAUDE.md` and never overrides it.
 
 ## Environment Variables
 
@@ -56,3 +56,60 @@ The required and optional environment variables, with defaults. It appends to th
 
 `Validate()` only refuses a localhost value when `ENV=production`, and only for
 the four URL fields listed in it — see "Outgoing public URLs".
+
+## Outgoing public URLs
+
+Any link sent to a user via email, push, or other out-of-band channel **must** be built from a config field. Never hard-code a host, and never let one default to `localhost` in production.
+
+- Add new such config to `backend/internal/config/config.go` with an empty default.
+- Derive it from `SITE_URL` in `applyDerivedDefaults()` when the specific env var is unset, so a single `SITE_URL` change rolls out to every link type.
+- Add the new field name to the `Validate()` localhost guard so production refuses to boot with a localhost link.
+- Document the new env var in this file, in `.env.example`, and in `docker-compose.yml`.
+- Existing examples to copy: `PasswordResetURL` (used in `backend/internal/service/auth.go` `buildResetLink`), `EventInvitationURL` (used in `backend/internal/service/event_invitation.go`), `DefaultAvatarURL`.
+
+## Placeholder credentials are refused
+
+`config.Validate()` only runs its checks when `ENV=production`, so local
+development is unaffected by all of this. In production it reports **every**
+problem at once via `errors.Join` — an operator bringing up a new deployment
+should get the whole list in one failure, not discover the next one on each
+restart after fixing the last.
+
+The check that matters most: **the values in `.env.example` are public.** sub12's
+source is open, so a deployment that kept the example `JWT_SECRET` can have a
+token minted for any user id with the admin role — no password, no login form, no
+rate limiter in the way. That is a complete authentication bypass, and the only
+thing standing between a careless `cp .env.example .env` and it is this guard. So:
+
+- `isPlaceholderSecret()` matches the `placeholderSecrets` list as a
+  case-insensitive **substring**, so `changeme123` is caught as well as
+  `changeme`. Empty counts too. When a new placeholder appears in `.env.example`,
+  `docker-compose.yml` or the dev seed, add it to that list rather than writing
+  another check — and keep `is_placeholder()` in `scripts/install.sh` in step.
+- `JWT_SECRET` must additionally be at least `minSecretLength` (32) characters.
+  Length alone is not the test: the `.env.example` value is 47 characters.
+- `ADMIN_PASSWORD` is only checked while `SEED_ADMIN` is on, since an empty one
+  with seeding off is the normal steady state.
+- `CORS_ORIGIN` must not be `*`, empty or localhost. A wildcard is worse than
+  useless here — the API sets `Access-Control-Allow-Credentials` so the refresh
+  cookie is delivered, browsers refuse `*` on a credentialed request, and every
+  user's token refresh would fail with nothing in the logs to explain it.
+
+**`DB_SSLMODE` is the one check with an opt-out, deliberately.**
+`postgres:16-alpine` serves no certificate unless one is mounted, and in the
+shipped compose topology the database is on a private bridge with no published
+port — so requiring TLS there would make the documented deployment fail out of
+the box, and every operator would learn to reach for the override, which is
+exactly how you train people to ignore it on the deployment where it matters.
+Instead, an unencrypted connection is allowed only when
+`DB_ALLOW_INSECURE_LOCAL_NETWORK=true` states that the database is not reachable
+off-host. `docker-compose.yml` sets it, scoped to the topology it defines;
+anything pointing at a managed database has to make that claim knowingly, and it
+is grep-able afterwards. The error message names the opt-out, or an operator
+running the shipped stack would be stuck with no way forward — a test pins that.
+
+`docker-compose.yml` deliberately has **no `sub12.io` fallback** for
+`PASSWORD_RESET_URL` / `EVENT_INVITATION_URL`: a fallback would email a
+self-hoster's members password-reset links pointing at sub12.io, an
+account-recovery flow silently sending people to somebody else's site.
+`SITE_URL` is required and everything else derives from it.
