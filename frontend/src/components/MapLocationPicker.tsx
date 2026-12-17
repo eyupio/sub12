@@ -223,7 +223,7 @@ export function MapLocationPicker({
             </button>
           </div>
           <div>
-            <label className="block text-[11px] tracking-widest uppercase text-muted mb-1">
+            <label htmlFor="map-location-label" className="block text-[11px] tracking-widest uppercase text-muted mb-1">
               {nearbyPlace ? 'Saved place' : 'Label (optional)'}
             </label>
             {nearbyPlace ? (
@@ -233,6 +233,7 @@ export function MapLocationPicker({
               </p>
             ) : (
               <input
+                id="map-location-label"
                 type="text"
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
