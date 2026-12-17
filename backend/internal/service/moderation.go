@@ -238,6 +238,13 @@ func (s *ModerationService) DecideForClub(ctx context.Context, clubID, reportID,
 }
 
 func (s *ModerationService) applyDecision(ctx context.Context, report *model.Report, adminID string, in *model.DecideReportInput) (*model.Report, error) {
+	// The reporter's `notes` has a cap because `reports.notes` is re-served on
+	// every moderator queue view; the moderator's decision `notes` is the
+	// sibling write path into `content_moderation_actions.notes`, the audit
+	// trail every subsequent queue render pulls in. Same shape, same cap.
+	if in.Notes != nil && len([]rune(*in.Notes)) > maxReportNotesLen {
+		return nil, ErrReportNotesTooLong
+	}
 	status := model.ReportStatusActioned
 	if in.Action == model.ModerationActionNoAction {
 		status = model.ReportStatusDismissed
