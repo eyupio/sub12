@@ -3,11 +3,12 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, Target } from 'lucide-react'
 import { scoreCardApi, ScoreCard } from '../api/scoreCards'
 import { gearApi } from '../api/gear'
+import { toDate } from '../utils/date'
 import './scores.css'
 
 function dateLabel(card?: ScoreCard): string {
   if (!card) return '-'
-  return new Date(card.shot_at).toLocaleDateString('en-GB')
+  return toDate(card.shot_at)?.toLocaleDateString('en-GB') ?? '-'
 }
 
 function cardType(card?: ScoreCard): string {
