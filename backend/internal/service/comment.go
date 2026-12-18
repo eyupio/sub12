@@ -101,12 +101,10 @@ func (s *CommentService) Create(ctx context.Context, targetID, targetType, userI
 			}
 			return nil, err
 		}
-		if card.UserID != userID {
-			if blocked, err := s.blocked(ctx, card.UserID, userID); err != nil {
-				return nil, err
-			} else if blocked {
-				return nil, ErrCommentDenied
-			}
+		if blocked, err := s.blocked(ctx, card.UserID, userID); err != nil {
+			return nil, err
+		} else if blocked {
+			return nil, ErrCommentDenied
 		}
 	case "post":
 		viewer := userID
@@ -117,12 +115,10 @@ func (s *CommentService) Create(ctx context.Context, targetID, targetType, userI
 			}
 			return nil, err
 		}
-		if post.UserID != userID {
-			if blocked, err := s.blocked(ctx, post.UserID, userID); err != nil {
-				return nil, err
-			} else if blocked {
-				return nil, ErrCommentDenied
-			}
+		if blocked, err := s.blocked(ctx, post.UserID, userID); err != nil {
+			return nil, err
+		} else if blocked {
+			return nil, ErrCommentDenied
 		}
 	case "feature_request":
 		if s.featureRequests == nil {
@@ -142,12 +138,10 @@ func (s *CommentService) Create(ctx context.Context, targetID, targetType, userI
 			}
 			return nil, err
 		}
-		if act.UserID != userID {
-			if blocked, err := s.blocked(ctx, act.UserID, userID); err != nil {
-				return nil, err
-			} else if blocked {
-				return nil, ErrCommentDenied
-			}
+		if blocked, err := s.blocked(ctx, act.UserID, userID); err != nil {
+			return nil, err
+		} else if blocked {
+			return nil, ErrCommentDenied
 		}
 	default:
 		return nil, errors.New("unsupported comment target type")
