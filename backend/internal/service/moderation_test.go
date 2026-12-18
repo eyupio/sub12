@@ -42,6 +42,26 @@ func TestModerationService_CreateReport_FreeTextLengthCaps(t *testing.T) {
 	}
 }
 
+// The decision `notes` land in `content_moderation_actions.notes`, which the
+// moderator queue hydrates on every subsequent read. Without a service-layer
+// cap a league/club admin (or platform admin) could ship up to the JSON
+// decoder's 1 MiB per decide, the same sibling-write-path shape the reporter
+// Create path was already capped against.
+func TestModerationService_ApplyDecision_NotesLengthCap(t *testing.T) {
+	svc := &ModerationService{}
+	ctx := context.Background()
+	bigNotes := strings.Repeat("n", maxReportNotesLen+1)
+	report := &model.Report{ID: "r-1", Status: model.ReportStatusOpen}
+
+	in := &model.DecideReportInput{
+		Action: model.ModerationActionNoAction,
+		Notes:  &bigNotes,
+	}
+	if _, err := svc.applyDecision(ctx, report, "admin-1", in); !errors.Is(err, ErrReportNotesTooLong) {
+		t.Fatalf("decide notes cap: got %v", err)
+	}
+}
+
 func TestIsValidReportTargetIncludesActivity(t *testing.T) {
 	assert.True(t, model.IsValidReportTarget(model.ReportTargetActivity))
 	assert.True(t, model.IsValidReportTarget(model.ReportTargetPost))

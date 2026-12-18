@@ -179,7 +179,8 @@ func (h *ReportHandler) DecideForClub(w http.ResponseWriter, r *http.Request) {
 
 func (h *ReportHandler) writeDecideError(w http.ResponseWriter, err error) {
 	switch {
-	case errors.Is(err, service.ErrReportInvalidAction):
+	case errors.Is(err, service.ErrReportInvalidAction),
+		errors.Is(err, service.ErrReportNotesTooLong):
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
 	case errors.Is(err, service.ErrReportAlreadyDecided):
 		writeError(w, http.StatusConflict, err.Error())
