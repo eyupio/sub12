@@ -49,9 +49,10 @@ jobs:
     # images, and the 15 image ships the Xcode 16 line that Capacitor 6 and the
     # iOS 13.0 pod deployment target are tested against.
     runs-on: blacksmith-12vcpu-macos-15
+    timeout-minutes: 20
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Resolve version
         id: vars
@@ -69,7 +70,7 @@ jobs:
           # Monotonic across runs so App Store Connect accepts each upload.
           echo "build_number=${{ github.run_number }}" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 26
           cache: npm
@@ -279,7 +280,7 @@ jobs:
         # The build itself is the check; losing the artifact (e.g. to the
         # org's artifact storage quota) must not fail an otherwise-green job.
         continue-on-error: true
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: sub12-ipa-${{ steps.stage.outputs.variant }}
           path: dist-ipa/*.ipa
@@ -317,7 +318,7 @@ jobs:
 
       - name: Publish rolling ios-latest release
         if: steps.signing.outputs.signed == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3
         with:
           tag_name: ios-latest
           name: iOS IPA (latest main)
@@ -336,7 +337,7 @@ jobs:
 
       - name: Attach IPA to tagged release
         if: steps.signing.outputs.signed == 'true' && startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3
         with:
           tag_name: ${{ github.ref_name }}
           files: dist-ipa/*.ipa

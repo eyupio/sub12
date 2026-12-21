@@ -30,10 +30,11 @@ name: opencode
 #   * Never convert this to `pull_request_target`, and never check out
 #     `github.event.pull_request.head.sha`. Either one runs fork-authored code
 #     with access to secrets.
-#   * `anomalyco/opencode/github@latest` is a floating ref, so whoever controls
-#     that repository can change what runs here at any time. Pin it to a full
-#     commit SHA (`@<40-hex>`) — the whole point of a pinned action is that the
-#     upstream owner cannot alter a build that has access to your secrets.
+#   * `anomalyco/opencode/github` is pinned to a full commit SHA (`@<40-hex>`),
+#     not the floating `@latest`, so whoever controls that repository cannot
+#     change what runs here. Keep it pinned when updating it — the whole point
+#     of a pinned action is that the upstream owner cannot alter a build that
+#     has access to your secrets.
 
 on:
   issue_comment:
@@ -78,13 +79,12 @@ jobs:
       issues: read
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
       - name: Run opencode
-        # TODO: pin to a full commit SHA — see the note at the top of this file.
-        uses: anomalyco/opencode/github@latest
+        uses: anomalyco/opencode/github@77fc88c8ade8e5a620ebbe1197f3a572d29ae91a # github-v1.2.19 (was latest)
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
         with:
