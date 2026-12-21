@@ -20,6 +20,7 @@ jobs:
   backend:
     name: Backend (Go)
     runs-on: zoomies-linux-x64
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: backend
@@ -52,9 +53,9 @@ jobs:
       ENV: test
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
@@ -84,7 +85,7 @@ jobs:
         # Coverage reports are a convenience, not a gate — losing one (e.g. to
         # the org's artifact storage quota) must not fail the build.
         continue-on-error: true
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: backend-coverage
           path: backend/coverage.out
@@ -99,14 +100,15 @@ jobs:
   frontend:
     name: Frontend (React)
     runs-on: zoomies-linux-x64
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: frontend
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 26
           cache: npm
@@ -129,7 +131,7 @@ jobs:
         # Coverage reports are a convenience, not a gate — losing one (e.g. to
         # the org's artifact storage quota) must not fail the build.
         continue-on-error: true
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: frontend-coverage
           path: frontend/coverage
@@ -144,12 +146,13 @@ jobs:
   docker:
     name: Docker image smoke tests
     runs-on: zoomies-linux-x64
+    timeout-minutes: 50
     needs: [backend, frontend]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
         with:
           # setup-buildx-action validates keep-state with
           # core.getBooleanInput(); with nothing passed here the step receives
@@ -159,7 +162,7 @@ jobs:
           keep-state: false
 
       - name: Build backend image
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: ./backend
           push: false
@@ -169,7 +172,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=backend
 
       - name: Build frontend image
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: ./frontend
           push: false
