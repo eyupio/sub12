@@ -1274,13 +1274,21 @@ func (s *LeagueService) ConfirmScore(ctx context.Context, scoreCardID, userID st
 
 // VerifyScore lets a league admin explicitly verify a pending card without
 // having to route through an amend. Records a 'verify' audit action.
+//
+// The optional reason lands in score_card_actions.reason and is re-served on
+// every GetScoreAuditTrail read, so cap it here the same way AmendScore and
+// RejectScore do: the handler's 1 MiB body cap bounds one request, not what
+// the row costs on every subsequent audit-trail view.
 func (s *LeagueService) VerifyScore(ctx context.Context, scoreCardID, adminID string, input *model.VerifyScoreInput) error {
-	if err := s.requireForScoreCard(ctx, scoreCardID, adminID, model.PermVerifyScores); err != nil {
-		return err
-	}
 	var reason *string
 	if input != nil {
 		reason = input.Reason
+	}
+	if overLength(reason, maxDecisionReason) {
+		return fmt.Errorf("%w: reason must be %d characters or fewer", ErrInvalidAmend, maxDecisionReason)
+	}
+	if err := s.requireForScoreCard(ctx, scoreCardID, adminID, model.PermVerifyScores); err != nil {
+		return err
 	}
 	err := s.leagues.VerifyScore(ctx, scoreCardID, adminID, reason)
 	if errors.Is(err, repository.ErrNotFound) {
@@ -1294,7 +1302,14 @@ func (s *LeagueService) VerifyScore(ctx context.Context, scoreCardID, adminID st
 }
 
 // ReopenScore returns a rejected card to the pending queue. League admins only.
+//
+// The optional reason lands in score_card_actions.reason and is re-served on
+// every GetScoreAuditTrail read, so cap it here the same way AmendScore and
+// RejectScore do.
 func (s *LeagueService) ReopenScore(ctx context.Context, scoreCardID, adminID string, input *model.ReopenScoreInput) error {
+	if overLength(input.Reason, maxDecisionReason) {
+		return fmt.Errorf("%w: reason must be %d characters or fewer", ErrInvalidAmend, maxDecisionReason)
+	}
 	if err := s.requireForScoreCard(ctx, scoreCardID, adminID, model.PermVerifyScores); err != nil {
 		return err
 	}

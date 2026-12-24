@@ -174,3 +174,37 @@ func TestAmendScore_RejectsNegativeXCount(t *testing.T) {
 		}
 	}
 }
+
+// --- VerifyScore / ReopenScore: reason length cap ---
+//
+// AmendScore and RejectScore both cap the audit-trail reason at
+// maxDecisionReason runes; VerifyScore and ReopenScore are sibling write paths
+// into score_card_actions.reason and used to miss that cap, letting a league
+// moderator write an unbounded TEXT value re-served on every audit-trail read.
+// Nil deps are safe: the length check fires before requireForScoreCard.
+
+func overLongReason() string {
+	runes := make([]rune, maxDecisionReason+1)
+	for i := range runes {
+		runes[i] = 'a'
+	}
+	return string(runes)
+}
+
+func TestVerifyScore_RejectsOverLongReason(t *testing.T) {
+	reason := overLongReason()
+	svc := newTestLeagueService()
+	err := svc.VerifyScore(context.Background(), "card-1", "admin-1", &model.VerifyScoreInput{Reason: &reason})
+	if !errors.Is(err, ErrInvalidAmend) {
+		t.Fatalf("expected ErrInvalidAmend for over-long reason, got %v", err)
+	}
+}
+
+func TestReopenScore_RejectsOverLongReason(t *testing.T) {
+	reason := overLongReason()
+	svc := newTestLeagueService()
+	err := svc.ReopenScore(context.Background(), "card-1", "admin-1", &model.ReopenScoreInput{Reason: &reason})
+	if !errors.Is(err, ErrInvalidAmend) {
+		t.Fatalf("expected ErrInvalidAmend for over-long reason, got %v", err)
+	}
+}
