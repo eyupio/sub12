@@ -1,10 +1,12 @@
 package repository
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/jnnngs/sub-12/backend/internal/model"
@@ -78,4 +80,60 @@ func BenchmarkSortStandings(b *testing.B) {
 		copy(rows, src)
 		sortStandings(rows)
 	}
+}
+
+// Rejecting a card is an organiser saying it does not count. Left in the
+// standings it still wins the event, and the results post and podium
+// achievement are built from the same rows. A pending card is not ruled out.
+func TestStandingsFromCardsLeavesOutRejectedCards(t *testing.T) {
+	pool := testPool(t)
+	repo := NewEventRepository(pool)
+	cards := NewScoreCardRepository(pool)
+	ctx := context.Background()
+
+	// Users first: cleanups run in reverse, and a user cannot be deleted while
+	// an event entry still points at them.
+	owner := newTestUser(t, pool, "owner", testName(t, "owner"))
+	alice := newTestUser(t, pool, "alice", testName(t, "alice"))
+	bob := newTestUser(t, pool, "bob", testName(t, "bob"))
+	format := model.EventFormatCardSubmission
+	ev, err := repo.Create(ctx, owner, &model.CreateEventInput{
+		Name:       testName(t, "event"),
+		Discipline: "benchrest",
+		Format:     &format,
+	})
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		_, _ = pool.Exec(ctx, `DELETE FROM score_cards WHERE event_participant_id IN
+			(SELECT id FROM event_participants WHERE event_id = $1)`, ev.ID)
+		_, _ = pool.Exec(ctx, `DELETE FROM events WHERE id = $1`, ev.ID)
+	})
+
+	enter := func(userID string, total int16) (participantID, cardID string) {
+		p, err := repo.AddRegisteredParticipant(ctx, ev.ID, userID, userID, &model.JoinEventInput{})
+		require.NoError(t, err)
+		scores, xs := fullGrid()
+		card, err := cards.Create(ctx, userID, &model.CreateScoreCardInput{
+			ShotAt: "2026-08-01", ShotScores: scores, ShotXs: xs, EventParticipantID: &p.ID,
+		}, total, 3, 0)
+		require.NoError(t, err)
+		return p.ID, card.ID
+	}
+	rejectedEntry, rejectedCard := enter(alice, 250)
+	pendingEntry, _ := enter(bob, 200)
+	require.NoError(t, cards.SetVerification(ctx, rejectedCard, "rejected"))
+
+	rows, err := repo.StandingsFromCards(ctx, ev.ID)
+	require.NoError(t, err)
+	require.Len(t, rows, 2)
+
+	assert.Equal(t, pendingEntry, rows[0].ParticipantID)
+	assert.Equal(t, 1, rows[0].Position)
+	assert.Equal(t, 200, rows[0].Points)
+
+	assert.Equal(t, rejectedEntry, rows[1].ParticipantID)
+	assert.Equal(t, 2, rows[1].Position)
+	assert.Zero(t, rows[1].Points)
+	assert.Zero(t, rows[1].HitCount)
+	assert.Zero(t, rows[1].ShotsRecorded)
 }

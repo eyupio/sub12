@@ -956,7 +956,9 @@ func (r *EventRepository) Standings(ctx context.Context, eventID string, rules m
 // StandingsFromCards aggregates a leaderboard for card_submission events. Each
 // participant has at most one finalised score_card (enforced by the partial
 // unique index); rows with no submission appear with Points/HitCount=0 and
-// ShotsRecorded=0 so the UI can show "no card" rows alongside submissions.
+// ShotsRecorded=0 so the UI can show "no card" rows alongside submissions. A
+// rejected card reads as no submission: the organiser has ruled it out, and the
+// final results and podium awards are built from these rows.
 func (r *EventRepository) StandingsFromCards(ctx context.Context, eventID string) ([]*model.EventStandingRow, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT
@@ -973,6 +975,7 @@ func (r *EventRepository) StandingsFromCards(ctx context.Context, eventID string
 		LEFT JOIN users u ON u.id = p.user_id
 		LEFT JOIN score_cards sc
 			ON sc.event_participant_id = p.id AND sc.is_draft = FALSE
+			AND sc.verification <> 'rejected'
 		WHERE p.event_id = $1
 	`, eventID)
 	if err != nil {

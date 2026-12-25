@@ -16,6 +16,8 @@ APK tracks the rolling `android-latest` pre-release.
 
 ### Fixed
 
+- A card rejected by an event's organiser or scorer no longer counts on the
+  event leaderboard, in the published results or towards the podium award.
 - Database restore uploads now have a dedicated 512 MiB request limit and
   30-minute request/response deadlines. Previously every API request inherited
   nginx's 12 MiB cap and the backend's short HTTP deadlines, so a valid backup
