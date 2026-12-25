@@ -39,3 +39,7 @@
 ## 2026-11-26 - Inline "amend"/"create" mini-forms are where placeholder-only inputs survive
 **Learning:** Full-page forms in this app use visible labels, but compact inline forms (ScoreCardDetail's amend-score panel, ClubDetail's new-league form, Feed's reply box) lean on `placeholder` alone. In the amend panel two adjacent number inputs are only told apart by placeholder, which disappears once typed.
 **Action:** Grep `<input` lines with `placeholder=` and no `aria-label`/`id` (excluding `__tests__`) when reviewing inline forms; add an `aria-label` that stays meaningful out of context.
+
+## 2026-12-24 - A visible `<label>` in the pellet wizard is often not tied to its field
+**Learning:** `components/pelletWizard/` renders `<label className={WIZARD_LABEL_CLS}>` beside its input with no `htmlFor`, so the form looks labelled in review while every field is unnamed. Most show a "—" placeholder, which is no fallback either.
+**Action:** `ConditionsStep.tsx` is done (`useId()` prefix plus `htmlFor`/`id`). `EquipmentStep.tsx` and `ReviewStep.tsx` have the same gap; find it with `grep -rn "<label className" frontend/src`.

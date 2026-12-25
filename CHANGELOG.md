@@ -16,6 +16,9 @@ APK tracks the rolling `android-latest` pre-release.
 
 ### Fixed
 
+- Every field in the pellet test's **Setup & conditions** step is now tied to its
+  label, so screen readers announce it and tapping the label focuses it, and the
+  Chronograph and Advanced sections say whether they are open.
 - A card rejected by an event's organiser or scorer no longer counts on the
   event leaderboard, in the published results or towards the podium award.
 - Database restore uploads now have a dedicated 512 MiB request limit and

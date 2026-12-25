@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { PlaceSelector } from '../PlaceSelector'
 import { WIZARD_INPUT_CLS, WIZARD_LABEL_CLS, type WizardConditionsValues } from './wizardShared'
@@ -9,6 +9,7 @@ interface Props {
 }
 
 export function ConditionsStep({ values, onChange }: Props) {
+  const id = useId()
   const [showChrono, setShowChrono] = useState(false)
   const [showAdvanced, setShowAdvanced] = useState(false)
 
@@ -22,8 +23,9 @@ export function ConditionsStep({ values, onChange }: Props) {
       {/* Distance */}
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5">
-          <label className={WIZARD_LABEL_CLS}>Distance</label>
+          <label htmlFor={`${id}-distanceValue`} className={WIZARD_LABEL_CLS}>Distance</label>
           <input
+            id={`${id}-distanceValue`}
             type="number"
             step="any"
             placeholder="25"
@@ -33,8 +35,9 @@ export function ConditionsStep({ values, onChange }: Props) {
           />
         </div>
         <div className="space-y-1.5">
-          <label className={WIZARD_LABEL_CLS}>Unit</label>
+          <label htmlFor={`${id}-distanceUnit`} className={WIZARD_LABEL_CLS}>Unit</label>
           <select
+            id={`${id}-distanceUnit`}
             value={values.distanceUnit}
             onChange={e => onChange({ distanceUnit: e.target.value as 'meters' | 'yards' })}
             className={WIZARD_INPUT_CLS}
@@ -70,8 +73,9 @@ export function ConditionsStep({ values, onChange }: Props) {
       {/* Conditions */}
       <div className="grid grid-cols-3 gap-3">
         <div className="space-y-1.5">
-          <label className={WIZARD_LABEL_CLS}>Wind (mph)</label>
+          <label htmlFor={`${id}-windMph`} className={WIZARD_LABEL_CLS}>Wind (mph)</label>
           <input
+            id={`${id}-windMph`}
             type="number"
             step="0.1"
             value={values.windMph}
@@ -81,8 +85,9 @@ export function ConditionsStep({ values, onChange }: Props) {
           />
         </div>
         <div className="space-y-1.5">
-          <label className={WIZARD_LABEL_CLS}>Temp (°C)</label>
+          <label htmlFor={`${id}-tempCelsius`} className={WIZARD_LABEL_CLS}>Temp (°C)</label>
           <input
+            id={`${id}-tempCelsius`}
             type="number"
             step="0.1"
             value={values.tempCelsius}
@@ -92,8 +97,9 @@ export function ConditionsStep({ values, onChange }: Props) {
           />
         </div>
         <div className="space-y-1.5">
-          <label className={WIZARD_LABEL_CLS}>Humidity (%)</label>
+          <label htmlFor={`${id}-humidityPct`} className={WIZARD_LABEL_CLS}>Humidity (%)</label>
           <input
+            id={`${id}-humidityPct`}
             type="number"
             step="1"
             value={values.humidityPct}
@@ -106,8 +112,9 @@ export function ConditionsStep({ values, onChange }: Props) {
 
       {/* Notes */}
       <div className="space-y-1.5">
-        <label className={WIZARD_LABEL_CLS}>Notes</label>
+        <label htmlFor={`${id}-notes`} className={WIZARD_LABEL_CLS}>Notes</label>
         <textarea
+          id={`${id}-notes`}
           value={values.notes}
           onChange={e => onChange({ notes: e.target.value })}
           rows={3}
@@ -121,6 +128,7 @@ export function ConditionsStep({ values, onChange }: Props) {
         <button
           type="button"
           onClick={() => setShowChrono(v => !v)}
+          aria-expanded={showChrono}
           className={`${WIZARD_LABEL_CLS} flex items-center justify-between w-full`}
         >
           <span>Chronograph</span>
@@ -129,8 +137,9 @@ export function ConditionsStep({ values, onChange }: Props) {
         {showChrono && (
           <div className="grid grid-cols-3 gap-2 pt-1">
             <div className="space-y-1.5">
-              <label className={WIZARD_LABEL_CLS}>Vel. (fps)</label>
+              <label htmlFor={`${id}-velocityFps`} className={WIZARD_LABEL_CLS}>Vel. (fps)</label>
               <input
+                id={`${id}-velocityFps`}
                 type="number"
                 step="0.1"
                 value={values.velocityFps}
@@ -140,8 +149,9 @@ export function ConditionsStep({ values, onChange }: Props) {
               />
             </div>
             <div className="space-y-1.5">
-              <label className={WIZARD_LABEL_CLS}>SD</label>
+              <label htmlFor={`${id}-velocitySd`} className={WIZARD_LABEL_CLS}>SD</label>
               <input
+                id={`${id}-velocitySd`}
                 type="number"
                 step="0.01"
                 value={values.velocitySd}
@@ -151,8 +161,9 @@ export function ConditionsStep({ values, onChange }: Props) {
               />
             </div>
             <div className="space-y-1.5">
-              <label className={WIZARD_LABEL_CLS}>ES (fps)</label>
+              <label htmlFor={`${id}-extremeSpreadFps`} className={WIZARD_LABEL_CLS}>ES (fps)</label>
               <input
+                id={`${id}-extremeSpreadFps`}
                 type="number"
                 step="0.1"
                 value={values.extremeSpreadFps}
@@ -170,6 +181,7 @@ export function ConditionsStep({ values, onChange }: Props) {
         <button
           type="button"
           onClick={() => setShowAdvanced(v => !v)}
+          aria-expanded={showAdvanced}
           className={`${WIZARD_LABEL_CLS} flex items-center justify-between w-full`}
         >
           <span>Advanced</span>
@@ -178,8 +190,9 @@ export function ConditionsStep({ values, onChange }: Props) {
         {showAdvanced && (
           <div className="space-y-2.5 pt-1">
             <div className="space-y-1.5">
-              <label className={WIZARD_LABEL_CLS}>Bench / rest setup</label>
+              <label htmlFor={`${id}-benchSetup`} className={WIZARD_LABEL_CLS}>Bench / rest setup</label>
               <input
+                id={`${id}-benchSetup`}
                 type="text"
                 value={values.benchSetup}
                 onChange={e => onChange({ benchSetup: e.target.value })}
@@ -188,8 +201,9 @@ export function ConditionsStep({ values, onChange }: Props) {
               />
             </div>
             <div className="space-y-1.5">
-              <label className={WIZARD_LABEL_CLS}>Scope details</label>
+              <label htmlFor={`${id}-scopeDetails`} className={WIZARD_LABEL_CLS}>Scope details</label>
               <input
+                id={`${id}-scopeDetails`}
                 type="text"
                 value={values.scopeDetails}
                 onChange={e => onChange({ scopeDetails: e.target.value })}
@@ -198,8 +212,9 @@ export function ConditionsStep({ values, onChange }: Props) {
               />
             </div>
             <div className="space-y-1.5">
-              <label className={WIZARD_LABEL_CLS}>Pressure (mbar)</label>
+              <label htmlFor={`${id}-barometricPressure`} className={WIZARD_LABEL_CLS}>Pressure (mbar)</label>
               <input
+                id={`${id}-barometricPressure`}
                 type="number"
                 step="0.1"
                 value={values.barometricPressure}
