@@ -347,6 +347,25 @@ func validateCardText(notes, location *string) error {
 	return nil
 }
 
+// tallyShots checks each shot against the scoring rules and adds up the card.
+// Create and Update share it so an edited card is held to the same rules as a
+// new one. The caller has already checked that both slices hold every shot.
+func tallyShots(scores []int16, xs []bool) (totalScore, xCount int16, err error) {
+	for i, score := range scores {
+		if score < 0 || score > 10 {
+			return 0, 0, fmt.Errorf("%w: shot %d score %d out of range 0-10", ErrInvalidCard, i+1, score)
+		}
+		if xs[i] && score != 10 {
+			return 0, 0, fmt.Errorf("%w: shot %d is marked X but scored %d; only a 10 can be an X", ErrInvalidCard, i+1, score)
+		}
+		totalScore += score
+		if xs[i] {
+			xCount++
+		}
+	}
+	return totalScore, xCount, nil
+}
+
 // Create validates the input and persists a new score card.
 func (s *ScoreCardService) Create(ctx context.Context, userID string, input *model.CreateScoreCardInput) (*model.ScoreCard, error) {
 	if len(input.ShotScores) != 25 {
@@ -365,18 +384,9 @@ func (s *ScoreCardService) Create(ctx context.Context, userID string, input *mod
 		return nil, err
 	}
 
-	var totalScore, xCount int16
-	for i, score := range input.ShotScores {
-		if score < 0 || score > 10 {
-			return nil, fmt.Errorf("%w: shot %d score %d out of range 0-10", ErrInvalidCard, i+1, score)
-		}
-		if input.ShotXs[i] && score != 10 {
-			return nil, fmt.Errorf("%w: shot %d is marked X but scored %d; only a 10 can be an X", ErrInvalidCard, i+1, score)
-		}
-		totalScore += score
-		if input.ShotXs[i] {
-			xCount++
-		}
+	totalScore, xCount, err := tallyShots(input.ShotScores, input.ShotXs)
+	if err != nil {
+		return nil, err
 	}
 
 	ev, err := s.resolveEventContext(ctx, userID, input.LeagueRoundID, input.EventParticipantID)
@@ -780,18 +790,9 @@ func (s *ScoreCardService) Update(ctx context.Context, id, userID string, input 
 		return nil, err
 	}
 
-	var totalScore, xCount int16
-	for i, score := range input.ShotScores {
-		if score < 0 || score > 10 {
-			return nil, fmt.Errorf("%w: shot %d score %d out of range 0-10", ErrInvalidCard, i+1, score)
-		}
-		if input.ShotXs[i] && score != 10 {
-			return nil, fmt.Errorf("%w: shot %d is marked X but scored %d; only a 10 can be an X", ErrInvalidCard, i+1, score)
-		}
-		totalScore += score
-		if input.ShotXs[i] {
-			xCount++
-		}
+	totalScore, xCount, err := tallyShots(input.ShotScores, input.ShotXs)
+	if err != nil {
+		return nil, err
 	}
 
 	card, err := s.cards.GetByID(ctx, id, userID)
