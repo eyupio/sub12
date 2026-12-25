@@ -1203,6 +1203,10 @@ func (h *LeagueHandler) ReopenScore(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusForbidden, err.Error())
 			return
 		}
+		if errors.Is(err, service.ErrInvalidAmend) {
+			writeError(w, http.StatusUnprocessableEntity, err.Error())
+			return
+		}
 		if errors.Is(err, service.ErrScoreNotRejected) {
 			writeError(w, http.StatusConflict, err.Error())
 			return
@@ -1321,6 +1325,10 @@ func (h *LeagueHandler) VerifyScore(w http.ResponseWriter, r *http.Request) {
 	if err := h.svc.VerifyScore(r.Context(), scoreCardID, userID, &input); err != nil {
 		if errors.Is(err, service.ErrNotAdmin) {
 			writeError(w, http.StatusForbidden, err.Error())
+			return
+		}
+		if errors.Is(err, service.ErrInvalidAmend) {
+			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
 		if errors.Is(err, service.ErrScoreNotPending) {
