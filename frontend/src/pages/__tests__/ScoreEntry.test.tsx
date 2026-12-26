@@ -171,11 +171,14 @@ describe('ScoreEntry refining a draft on a full league round', () => {
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith({ to: '/drafts' }))
   })
 
-  it('recovers in place when the server refuses the submission', async () => {
+  it.each([
+    ['this round is full', /this round is full/i],
+    ['this league has no round open right now', /no round open right now/i],
+  ])('recovers in place when the server says "%s"', async (reason, shown) => {
     // The cap is authoritative on the server; the client's count can be stale.
     vi.mocked(scoreCardApi.list).mockResolvedValue({ items: [] })
     vi.mocked(scoreCardApi.graduate).mockRejectedValue(
-      new ApiError(409, 'maximum submissions per round reached: limit is 1 per round'),
+      new ApiError(409, reason),
     )
     renderRefine()
 
@@ -187,7 +190,7 @@ describe('ScoreEntry refining a draft on a full league round', () => {
     // The refinement is already persisted, so the user stays put with the
     // card intact rather than being navigated away or losing the edits.
     expect(navigateMock).not.toHaveBeenCalled()
-    expect(await screen.findByText(/this round is full/i)).toBeInTheDocument()
+    expect(await screen.findByText(shown)).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: /save card/i })).toBeInTheDocument()
   })
 })

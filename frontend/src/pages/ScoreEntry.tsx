@@ -61,7 +61,7 @@ export default function ScoreEntry() {
   // Once the user picks a context themselves, a late-arriving draft fetch must
   // not overwrite it.
   const [contextTouched, setContextTouched] = useState(false)
-  const [roundRefusedCard, setRoundRefusedCard] = useState(false)
+  const [roundRefusal, setRoundRefusal] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
   const cameraInputRef = useRef<HTMLInputElement>(null)
 
@@ -181,7 +181,7 @@ export default function ScoreEntry() {
   const usedSubmissions = (leagueCards?.items ?? []).filter(
     (c) => c.league_round_id === leagueRoundId && c.id !== draftId,
   ).length
-  const roundFull = roundRefusedCard || (maxSubmissions > 0 && usedSubmissions >= maxSubmissions)
+  const roundFull = roundRefusal !== '' || (maxSubmissions > 0 && usedSubmissions >= maxSubmissions)
 
   const shotScores = shots.map(s => s.score)
   const shotXs = shots.map(s => s.x)
@@ -426,17 +426,18 @@ export default function ScoreEntry() {
       }
     },
     onError: (err: unknown) => {
-      // 409 is the league's submission cap. On the refine flow the PATCH has
+      // 409 means the round took no card: it is full, or not open. On the refine flow the PATCH has
       // already landed, so the work isn't lost — the card stays a draft and
       // the user picks between a later round and a personal card.
       if (err instanceof ApiError && err.status === 409) {
-        setRoundRefusedCard(true)
+        const reason = err.message.charAt(0).toUpperCase() + err.message.slice(1)
+        setRoundRefusal(reason)
         setCardContext('personal')
         setContextTouched(true)
         toast(
           draftId
-            ? 'This round is full — your card is still saved as a draft. Save it as a personal card, or submit it to another round later.'
-            : 'This round is full — save this card as a personal card instead, or submit it to another round later.',
+            ? `${reason} — your card is still saved as a draft. Save it as a personal card, or submit it to another round later.`
+            : `${reason} — save this card as a personal card instead, or submit it to another round later.`,
           'error',
         )
         return
@@ -554,13 +555,13 @@ export default function ScoreEntry() {
           onContextChange={(c) => {
             setContextTouched(true)
             setCardContext(c)
-            setRoundRefusedCard(false)
+            setRoundRefusal('')
           }}
           leagueId={ctxLeagueId}
           onLeagueChange={(id) => {
             setContextTouched(true)
             setCtxLeagueId(id)
-            setRoundRefusedCard(false)
+            setRoundRefusal('')
           }}
           clubId={ctxClubId}
           onClubChange={(id) => {
@@ -571,9 +572,9 @@ export default function ScoreEntry() {
         />
         {roundFull && (
           <p className="text-xs text-secondary">
-            {maxSubmissions > 0 && !roundRefusedCard
+            {maxSubmissions > 0 && !roundRefusal
               ? `This round is full — it takes ${maxSubmissions} card${maxSubmissions === 1 ? '' : 's'} per shooter and you've submitted ${usedSubmissions}. `
-              : 'This round is full. '}
+              : `${roundRefusal}. `}
             {cardContext === 'league'
               ? draftId
                 ? 'Switch it to Personal, or keep working on it as a draft and submit it to another round later.'
@@ -584,7 +585,7 @@ export default function ScoreEntry() {
       </div>
       {requireImage && !hasImage && (
         <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-2.5">
-          <span className="text-[11px] tracking-widest uppercase text-amber-600 dark:text-amber-400 font-medium">Photo required</span>
+          <span className="text-[11px] tracking-widest uppercase text-amber-700 dark:text-amber-400 font-medium">Photo required</span>
           <span className="t-section-title">·</span>
           <span className="text-xs text-secondary">This league requires a score card photo before you can submit</span>
         </div>
@@ -738,6 +739,7 @@ export default function ScoreEntry() {
           <div className="rounded-lg border border-subtle bg-surface p-4 space-y-2.5">
             <p className={`${sidebarLabelCls} border-b border-subtle pb-2`}>Date</p>
             <input
+              aria-label="Date"
               type="date"
               value={shotAt}
               onChange={e => setShotAt(e.target.value)}
@@ -822,6 +824,7 @@ export default function ScoreEntry() {
           <div className="rounded-lg border border-subtle bg-surface p-4 space-y-2.5">
             <p className={`${sidebarLabelCls} border-b border-subtle pb-2`}>Notes</p>
             <textarea
+              aria-label="Notes"
               value={notes}
               onChange={e => setNotes(e.target.value)}
               rows={3}

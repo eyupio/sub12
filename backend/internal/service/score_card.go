@@ -13,9 +13,9 @@ import (
 
 var (
 	ErrInvalidCard     = errors.New("invalid score card")
-	ErrMaxSubmissions  = errors.New("maximum submissions per round reached")
+	ErrMaxSubmissions  = errors.New("this round is full")
 	ErrEditsLocked     = errors.New("this score card is locked: it has been ruled on, or its event is over")
-	ErrRoundClosed     = errors.New("this league has no round open for submissions right now")
+	ErrRoundClosed     = errors.New("this league has no round open right now")
 	ErrNotLeagueMember = errors.New("league membership required")
 )
 

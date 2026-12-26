@@ -148,7 +148,7 @@ describe('ClubDetail about panel', () => {
     expect(screen.getByText('07700 900000')).toBeInTheDocument()
 
     // Opening times render Monday-first with an explicit closed day.
-    expect(screen.getByText('Monday')).toBeInTheDocument()
+    expect(await screen.findByText('Monday')).toBeInTheDocument()
     expect(screen.getByText('Closed')).toBeInTheDocument()
     expect(screen.getByText('10:00 – 15:00')).toBeInTheDocument()
 

@@ -102,17 +102,19 @@ async function removeMany(clientIds: string[]): Promise<void> {
 // A 4xx from recordScores means the server has permanently rejected the
 // batch (bad data, an event that closed, a lane/shot outside the course, or
 // the caller losing scorer access) — resending the identical payload will
-// never succeed. Anything else (network failure, 5xx) is worth retrying.
+// never succeed. Anything else (network failure, 5xx) is worth retrying, and so
+// are the 4xx that say nothing about the scores: signed out, timed out, too
+// many requests.
 // Exported standalone so this classification is unit-testable without an
 // IndexedDB environment.
 export function shouldDropOnFlushError(err: unknown): boolean {
-  return err instanceof ApiError && err.status >= 400 && err.status < 500
+  return err instanceof ApiError && err.status >= 400 && err.status < 500 && ![401, 408, 429].includes(err.status)
 }
 
 // Flush every queued entry for the given event. Returns the number of items
 // confirmed by the server and removed from the outbox. Network errors leave
-// entries in place for the next attempt; client/server validation errors
-// (4xx) drop the offending batch so it doesn't block forever.
+// entries in place for the next attempt; permanent rejections
+// (see shouldDropOnFlushError) drop the offending batch so it doesn't block forever.
 export async function flush(eventSlug: string): Promise<{ written: number; remaining: number }> {
   const pending = await peek(eventSlug)
   if (pending.length === 0) return { written: 0, remaining: 0 }
