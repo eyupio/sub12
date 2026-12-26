@@ -333,8 +333,9 @@ export default function AdminFaqs() {
 
             <div className="grid gap-3 md:grid-cols-2">
               <div className="space-y-1">
-                <label className={labelCls}>Slug</label>
+                <label htmlFor="admin-faqs-slug" className={labelCls}>Slug</label>
                 <input
+                  id="admin-faqs-slug"
                   value={form.slug}
                   onChange={(e) => setForm((p) => ({ ...p, slug: e.target.value }))}
                   placeholder="lowercase-kebab-case"
@@ -342,8 +343,9 @@ export default function AdminFaqs() {
                 />
               </div>
               <div className="space-y-1">
-                <label className={labelCls}>Category</label>
+                <label htmlFor="admin-faqs-category" className={labelCls}>Category</label>
                 <input
+                  id="admin-faqs-category"
                   value={form.category}
                   onChange={(e) => setForm((p) => ({ ...p, category: e.target.value }))}
                   placeholder="e.g. Getting Started"
@@ -353,8 +355,9 @@ export default function AdminFaqs() {
             </div>
 
             <div className="space-y-1">
-              <label className={labelCls}>Question</label>
+              <label htmlFor="admin-faqs-question" className={labelCls}>Question</label>
               <input
+                id="admin-faqs-question"
                 value={form.question}
                 onChange={(e) => setForm((p) => ({ ...p, question: e.target.value }))}
                 className={inputCls}
@@ -363,8 +366,9 @@ export default function AdminFaqs() {
 
             <div className="grid gap-3 md:grid-cols-2">
               <div className="space-y-1">
-                <label className={labelCls}>Answer (markdown)</label>
+                <label htmlFor="admin-faqs-answer-markdown" className={labelCls}>Answer (markdown)</label>
                 <textarea
+                  id="admin-faqs-answer-markdown"
                   value={form.answer_md}
                   onChange={(e) => setForm((p) => ({ ...p, answer_md: e.target.value }))}
                   className={textareaCls}
@@ -380,8 +384,9 @@ export default function AdminFaqs() {
 
             <div className="grid gap-3 md:grid-cols-[160px_1fr]">
               <div className="space-y-1">
-                <label className={labelCls}>Sort order</label>
+                <label htmlFor="admin-faqs-sort-order" className={labelCls}>Sort order</label>
                 <input
+                  id="admin-faqs-sort-order"
                   type="number"
                   value={form.sort_order}
                   onChange={(e) => setForm((p) => ({ ...p, sort_order: Number(e.target.value) || 0 }))}
@@ -419,7 +424,7 @@ export default function AdminFaqs() {
                   </span>
                 </button>
               )}
-              {isDirty && <span className="text-xs text-amber-400 self-center">You have unsaved changes.</span>}
+              {isDirty && <span className="text-xs text-amber-700 dark:text-amber-400 self-center">You have unsaved changes.</span>}
             </div>
           </form>
         </section>

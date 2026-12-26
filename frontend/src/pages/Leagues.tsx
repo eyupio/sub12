@@ -75,8 +75,9 @@ function CreateLeagueModal({ onClose }: { onClose: () => void }) {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <label className="t-section-title">Name</label>
+            <label htmlFor="leagues-name" className="t-section-title">Name</label>
             <input
+              id="leagues-name"
               type="text"
               value={name}
               onChange={e => setName(e.target.value)}
@@ -87,8 +88,9 @@ function CreateLeagueModal({ onClose }: { onClose: () => void }) {
           </div>
 
           <div className="space-y-1.5">
-            <label className="t-section-title">Description <span className="text-muted">(optional)</span></label>
+            <label htmlFor="leagues-description" className="t-section-title">Description <span className="text-muted">(optional)</span></label>
             <textarea
+              id="leagues-description"
               value={description}
               onChange={e => setDescription(e.target.value)}
               placeholder="What's this league for?"

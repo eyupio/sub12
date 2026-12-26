@@ -42,9 +42,10 @@ export default function PelletTestLeaderboard() {
 
       {/* Rifle selector */}
       <div className="max-w-xs">
-        <label className="block t-section-title mb-1">Rifle</label>
+        <label htmlFor="pellet-test-leaderboard-rifle" className="block t-section-title mb-1">Rifle</label>
         {rifles.length > 0 ? (
           <select
+            id="pellet-test-leaderboard-rifle"
             value={selectedRifleId}
             onChange={e => setSelectedRifleId(e.target.value)}
             className={inputCls}

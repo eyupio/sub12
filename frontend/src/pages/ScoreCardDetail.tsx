@@ -130,7 +130,7 @@ function VerificationBadge({ status }: { status: string }) {
     )
   }
   return (
-    <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 text-[11px] tracking-widest uppercase">
+    <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400 text-[11px] tracking-widest uppercase">
       <AlertCircle size={12} /> Pending
     </span>
   )
@@ -277,7 +277,7 @@ function AuditTrailSection({ scoreCardId, cardOwnerID, verification }: {
           {actions.map((action: ScoreCardAction) => (
             <div key={action.id} className="bg-surface rounded p-2.5 space-y-1">
               <div className="flex items-center gap-2">
-                {action.action === 'amend' && <Edit3 size={13} className="text-amber-600 dark:text-amber-400" />}
+                {action.action === 'amend' && <Edit3 size={13} className="text-amber-700 dark:text-amber-400" />}
                 {action.action === 'reject' && <XCircle size={13} className="text-[var(--error-text)]" />}
                 {action.action === 'reopen' && <RotateCcw size={13} className="text-[var(--brass)]" />}
                 <span className="text-sm text-secondary">
@@ -347,7 +347,7 @@ function AuditTrailSection({ scoreCardId, cardOwnerID, verification }: {
             <Tooltip content={tips.scoreAmend}>
               <button
                 onClick={() => { setShowAmend(!showAmend); setShowReject(false) }}
-                className="text-[11px] tracking-widest uppercase border border-amber-600/30 dark:border-amber-400/30 text-amber-600 dark:text-amber-400 hover:bg-amber-600/10 dark:hover:bg-amber-400/10 px-3 py-1.5 rounded transition-colors"
+                className="text-[11px] tracking-widest uppercase border border-amber-600/30 dark:border-amber-400/30 text-amber-700 dark:text-amber-400 hover:bg-amber-600/10 dark:hover:bg-amber-400/10 px-3 py-1.5 rounded transition-colors"
               >
                 Amend
               </button>
@@ -536,7 +536,7 @@ function CommunityReviewSection({ scoreCardId, isOwner }: { scoreCardId: string;
       <div className="flex items-center justify-between gap-3 mb-3">
         <h3 className="text-[11px] tracking-widest uppercase text-muted">Community Review</h3>
         {req?.status === 'open' && (
-          <span className="text-[11px] tracking-widest uppercase text-amber-600 dark:text-amber-400">
+          <span className="text-[11px] tracking-widest uppercase text-amber-700 dark:text-amber-400">
             {count}/{required} confirmations
           </span>
         )}
@@ -589,7 +589,7 @@ function CommunityReviewSection({ scoreCardId, isOwner }: { scoreCardId: string;
             <li key={c.id} className="flex items-center gap-2 text-sm text-muted">
               <UserCheck size={14} className="text-[var(--success-text)]" />
               <span>
-                <span className="text-[var(--text)]">{c.display_name}</span> confirmed on {formatDate(c.created_at, prefs)}
+                <span className="text-[var(--text-primary)]">{c.display_name}</span> confirmed on {formatDate(c.created_at, prefs)}
               </span>
             </li>
           ))}
@@ -905,7 +905,8 @@ export default function ScoreCardDetail() {
     : undefined
 
   const avg = card.total_score / 25
-  const runningAvgDelta = card.running_avg != null ? avg - card.running_avg : null
+  // running_avg is an average of card totals, not of single shots.
+  const runningAvgDelta = card.running_avg != null ? card.total_score - card.running_avg : null
 
   // Pretty date: keep YYYY-MM-DD intact for tests/i18n elsewhere; render as DD/MM/YYYY.
   const dateParts = card.shot_at.split('-')
@@ -915,7 +916,7 @@ export default function ScoreCardDetail() {
   return (
     <div className="p-4 lg:p-8 space-y-5 lg:space-y-6 max-w-6xl mx-auto pb-24">
       {/* Top action bar */}
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
           onClick={smartBack}
@@ -925,7 +926,7 @@ export default function ScoreCardDetail() {
           <ChevronLeft size={16} /> Back to cards
         </button>
         {isOwner && !editing && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button onClick={startEdit} className="flex items-center gap-1.5 t-section-title hover:text-[var(--brass)] border border-subtle hover:border-[var(--brass)]/40 rounded px-3 py-1.5 transition-colors">
               <Pencil size={13} /> Edit
             </button>
@@ -975,7 +976,7 @@ export default function ScoreCardDetail() {
       {editing && (
         <div className="space-y-4 border border-amber-500/30 rounded-lg p-4 bg-amber-500/5">
           {card.league_round_id && (
-            <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400 text-xs tracking-widest uppercase">
+            <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400 text-xs tracking-widest uppercase">
               <AlertCircle size={14} /> Editing will reset verification to pending
             </div>
           )}
@@ -1013,12 +1014,12 @@ export default function ScoreCardDetail() {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block t-section-title mb-1">Date</label>
-              <input type="date" value={editMeta.shot_at} onChange={e => setEditMeta(m => ({ ...m, shot_at: e.target.value }))} className="w-full bg-surface border border-subtle rounded px-3 py-2 text-sm text-primary font-mono focus:outline-none focus:border-[var(--brass)]/50" />
+              <label htmlFor="score-card-detail-date" className="block t-section-title mb-1">Date</label>
+              <input id="score-card-detail-date" type="date" value={editMeta.shot_at} onChange={e => setEditMeta(m => ({ ...m, shot_at: e.target.value }))} className="w-full bg-surface border border-subtle rounded px-3 py-2 text-sm text-primary font-mono focus:outline-none focus:border-[var(--brass)]/50" />
             </div>
             <div>
-              <label className="block t-section-title mb-1">Distance (m)</label>
-              <input type="number" min={0} value={editMeta.distance_m} onChange={e => setEditMeta(m => ({ ...m, distance_m: e.target.value }))} placeholder="e.g. 25" className="w-full bg-surface border border-subtle rounded px-3 py-2 text-sm text-primary font-mono placeholder:text-muted focus:outline-none focus:border-[var(--brass)]/50" />
+              <label htmlFor="score-card-detail-distance-m" className="block t-section-title mb-1">Distance (m)</label>
+              <input id="score-card-detail-distance-m" type="number" min={0} value={editMeta.distance_m} onChange={e => setEditMeta(m => ({ ...m, distance_m: e.target.value }))} placeholder="e.g. 25" className="w-full bg-surface border border-subtle rounded px-3 py-2 text-sm text-primary font-mono placeholder:text-muted focus:outline-none focus:border-[var(--brass)]/50" />
             </div>
             <div className="col-span-2">
               <label className="block t-section-title mb-1">Location</label>
@@ -1031,15 +1032,15 @@ export default function ScoreCardDetail() {
               />
             </div>
             <div className="col-span-2">
-              <label className="block t-section-title mb-1">Discipline</label>
-              <input type="text" value={editMeta.discipline} onChange={e => setEditMeta(m => ({ ...m, discipline: e.target.value }))} placeholder="e.g. Benchrest" className="w-full bg-surface border border-subtle rounded px-3 py-2 text-sm text-primary placeholder:text-muted focus:outline-none focus:border-[var(--brass)]/50" />
+              <label htmlFor="score-card-detail-discipline" className="block t-section-title mb-1">Discipline</label>
+              <input id="score-card-detail-discipline" type="text" value={editMeta.discipline} onChange={e => setEditMeta(m => ({ ...m, discipline: e.target.value }))} placeholder="e.g. Benchrest" className="w-full bg-surface border border-subtle rounded px-3 py-2 text-sm text-primary placeholder:text-muted focus:outline-none focus:border-[var(--brass)]/50" />
             </div>
           </div>
 
           {(rifleData?.items ?? []).length > 0 && (
             <div>
-              <label className="block t-section-title mb-1">Rifle</label>
-              <select value={editMeta.rifle_id} onChange={e => setEditMeta(m => ({ ...m, rifle_id: e.target.value }))} className="w-full bg-surface border border-subtle rounded px-3 py-2 text-sm text-primary focus:outline-none focus:border-[var(--brass)]/50">
+              <label htmlFor="score-card-detail-rifle" className="block t-section-title mb-1">Rifle</label>
+              <select id="score-card-detail-rifle" value={editMeta.rifle_id} onChange={e => setEditMeta(m => ({ ...m, rifle_id: e.target.value }))} className="w-full bg-surface border border-subtle rounded px-3 py-2 text-sm text-primary focus:outline-none focus:border-[var(--brass)]/50">
                 <option value="">-- none --</option>
                 {(rifleData?.items ?? []).map(r => <option key={r.id} value={r.id}>{r.make} {r.model}</option>)}
               </select>
@@ -1048,8 +1049,8 @@ export default function ScoreCardDetail() {
 
           {(pelletData?.items ?? []).length > 0 && (
             <div>
-              <label className="block t-section-title mb-1">Pellet</label>
-              <select value={editMeta.pellet_id} onChange={e => setEditMeta(m => ({ ...m, pellet_id: e.target.value }))} className="w-full bg-surface border border-subtle rounded px-3 py-2 text-sm text-primary focus:outline-none focus:border-[var(--brass)]/50">
+              <label htmlFor="score-card-detail-pellet" className="block t-section-title mb-1">Pellet</label>
+              <select id="score-card-detail-pellet" value={editMeta.pellet_id} onChange={e => setEditMeta(m => ({ ...m, pellet_id: e.target.value }))} className="w-full bg-surface border border-subtle rounded px-3 py-2 text-sm text-primary focus:outline-none focus:border-[var(--brass)]/50">
                 <option value="">-- none --</option>
                 {(pelletData?.items ?? []).map(p => <option key={p.id} value={p.id}>{p.brand} {p.model}</option>)}
               </select>
@@ -1057,8 +1058,8 @@ export default function ScoreCardDetail() {
           )}
 
           <div>
-            <label className="block t-section-title mb-1">Notes</label>
-            <textarea value={editMeta.notes} onChange={e => setEditMeta(m => ({ ...m, notes: e.target.value }))} rows={2} className="w-full bg-surface border border-subtle rounded px-3 py-2 text-sm text-primary placeholder:text-muted resize-none focus:outline-none focus:border-[var(--brass)]/50" />
+            <label htmlFor="score-card-detail-notes" className="block t-section-title mb-1">Notes</label>
+            <textarea id="score-card-detail-notes" value={editMeta.notes} onChange={e => setEditMeta(m => ({ ...m, notes: e.target.value }))} rows={2} className="w-full bg-surface border border-subtle rounded px-3 py-2 text-sm text-primary placeholder:text-muted resize-none focus:outline-none focus:border-[var(--brass)]/50" />
           </div>
 
           {/* Photo upload / replace */}

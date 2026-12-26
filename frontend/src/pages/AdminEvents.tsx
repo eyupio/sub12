@@ -302,8 +302,9 @@ function CreateCategoryForm({
   return (
     <form onSubmit={submit} className="grid grid-cols-12 gap-2 items-end">
       <div className="col-span-4">
-        <label className="t-section-title">Slug</label>
+        <label htmlFor="admin-events-slug" className="t-section-title">Slug</label>
         <input
+          id="admin-events-slug"
           value={slug}
           onChange={(e) => setSlug(e.target.value)}
           placeholder="open"
@@ -311,12 +312,13 @@ function CreateCategoryForm({
         />
       </div>
       <div className="col-span-5">
-        <label className="t-section-title">Label</label>
-        <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Open" className={inputCls} />
+        <label htmlFor="admin-events-label" className="t-section-title">Label</label>
+        <input id="admin-events-label" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Open" className={inputCls} />
       </div>
       <div className="col-span-2">
-        <label className="t-section-title">Order</label>
+        <label htmlFor="admin-events-order" className="t-section-title">Order</label>
         <input
+          id="admin-events-order"
           type="number"
           value={sortOrder}
           onChange={(e) => setSortOrder(Number.parseInt(e.target.value || '0', 10))}
@@ -359,8 +361,9 @@ function CategoryRow({
       style={{ borderTop: isFirst ? 'none' : '1px solid var(--line)' }}
     >
       <span className="col-span-3 font-mono text-xs text-muted truncate">{cat.slug}</span>
-      <input value={label} onChange={(e) => setLabel(e.target.value)} className={`col-span-4 ${inputCls}`} />
+      <input aria-label={`Label for ${cat.slug}`} value={label} onChange={(e) => setLabel(e.target.value)} className={`col-span-4 ${inputCls}`} />
       <input
+        aria-label={`Order for ${cat.slug}`}
         type="number"
         value={sortOrder}
         onChange={(e) => setSortOrder(Number.parseInt(e.target.value || '0', 10))}

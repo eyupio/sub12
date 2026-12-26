@@ -78,6 +78,7 @@ export default function ScoreTrends() {
       <div className="flex items-center gap-3">
         <Link
           to="/scores"
+          aria-label="Back to scores"
           className="text-muted hover:text-secondary transition-colors"
         >
           <ChevronLeft size={18} />
@@ -107,6 +108,7 @@ export default function ScoreTrends() {
 
         {riflesData && riflesData.items.length > 0 && (
           <select
+            aria-label="Filter by rifle"
             value={rifleId}
             onChange={e => setRifleId(e.target.value)}
             className="bg-surface border border-subtle rounded px-2.5 py-1.5 text-xs text-secondary focus:outline-none focus:border-[var(--brass)]/50 transition-colors"
@@ -192,20 +194,20 @@ export default function ScoreTrends() {
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={chartData} margin={{ top: 4, right: 4, bottom: 4, left: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border-subtle, #333)" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
                 <XAxis
                   dataKey="date"
-                  tick={{ fontSize: 10, fill: 'var(--color-text-muted, #888)' }}
+                  tick={{ fontSize: 10, fill: 'var(--text-muted)' }}
                   tickFormatter={(v: string) => period === 'week' ? v.slice(5) : v.slice(0, 7)}
                 />
                 <YAxis
                   domain={['auto', 'auto']}
-                  tick={{ fontSize: 10, fill: 'var(--color-text-muted, #888)' }}
-                  label={{ value: 'Score', angle: -90, position: 'insideLeft', style: { fontSize: 10, fill: 'var(--color-text-muted, #888)' } }}
+                  tick={{ fontSize: 10, fill: 'var(--text-muted)' }}
+                  label={{ value: 'Score', angle: -90, position: 'insideLeft', style: { fontSize: 10, fill: 'var(--text-muted)' } }}
                 />
                 <Tooltip
-                  contentStyle={{ background: 'var(--color-bg-surface, #1a1a1a)', border: '1px solid var(--color-border-subtle, #333)', borderRadius: 6, fontSize: 11 }}
-                  labelStyle={{ color: 'var(--color-text-muted, #888)' }}
+                  contentStyle={{ background: 'var(--surface)', border: '1px solid var(--border-subtle)', borderRadius: 6, fontSize: 11 }}
+                  labelStyle={{ color: 'var(--text-muted)' }}
                   formatter={(value, name) => {
                     if (name == null || name === 'upper' || name === 'lower' || value == null) {
                       return null
@@ -231,7 +233,7 @@ export default function ScoreTrends() {
                   type="monotone"
                   dataKey="lower"
                   stroke="transparent"
-                  fill="var(--color-bg-surface, #1a1a1a)"
+                  fill="var(--surface)"
                   fillOpacity={1}
                   legendType="none"
                 />
@@ -255,7 +257,7 @@ export default function ScoreTrends() {
                 {points.length > 1 && trendDelta != null && (
                   <ReferenceLine
                     y={first}
-                    stroke="var(--color-text-muted, #888)"
+                    stroke="var(--text-muted)"
                     strokeDasharray="3 3"
                     strokeOpacity={0.4}
                   />
@@ -279,20 +281,20 @@ export default function ScoreTrends() {
           <div className="h-48 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={chartData} margin={{ top: 4, right: 4, bottom: 4, left: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border-subtle, #333)" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
                 <XAxis
                   dataKey="date"
-                  tick={{ fontSize: 10, fill: 'var(--color-text-muted, #888)' }}
+                  tick={{ fontSize: 10, fill: 'var(--text-muted)' }}
                   tickFormatter={(v: string) => period === 'week' ? v.slice(5) : v.slice(0, 7)}
                 />
                 <YAxis
                   domain={[0, 'auto']}
-                  tick={{ fontSize: 10, fill: 'var(--color-text-muted, #888)' }}
-                  label={{ value: 'X count', angle: -90, position: 'insideLeft', style: { fontSize: 10, fill: 'var(--color-text-muted, #888)' } }}
+                  tick={{ fontSize: 10, fill: 'var(--text-muted)' }}
+                  label={{ value: 'X count', angle: -90, position: 'insideLeft', style: { fontSize: 10, fill: 'var(--text-muted)' } }}
                 />
                 <Tooltip
-                  contentStyle={{ background: 'var(--color-bg-surface, #1a1a1a)', border: '1px solid var(--color-border-subtle, #333)', borderRadius: 6, fontSize: 11 }}
-                  labelStyle={{ color: 'var(--color-text-muted, #888)' }}
+                  contentStyle={{ background: 'var(--surface)', border: '1px solid var(--border-subtle)', borderRadius: 6, fontSize: 11 }}
+                  labelStyle={{ color: 'var(--text-muted)' }}
                   formatter={(value, name) => {
                     if (value == null) return null
                     const numericValue = typeof value === 'number' ? value : Number(value)

@@ -310,6 +310,7 @@ export function ScoreCardComments({
                 {editingId === c.id ? (
                   <div className="space-y-2">
                     <textarea
+                      aria-label="Edit comment"
                       value={editBody}
                       onChange={(e) => setEditBody(e.target.value)}
                       rows={2}
@@ -372,7 +373,7 @@ export function ScoreCardComments({
                             <button
                               onClick={() => unflagMutation.mutate(c.id)}
                               disabled={unflagMutation.isPending}
-                              className="p-1 text-amber-600 dark:text-amber-400 hover:opacity-80 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+                              className="p-1 text-amber-700 dark:text-amber-400 hover:opacity-80 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
                               aria-label="Clear flag"
                               title="Clear flag"
                             >
@@ -381,7 +382,7 @@ export function ScoreCardComments({
                           ) : (
                             <button
                               onClick={() => setFlagTargetId(c.id)}
-                              className="p-1 text-muted hover:text-amber-600 dark:hover:text-amber-400 transition-colors"
+                              className="p-1 text-muted hover:text-amber-700 dark:hover:text-amber-400 transition-colors"
                               aria-label="Flag for amendment"
                               title="Flag for amendment"
                             >

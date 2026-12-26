@@ -144,8 +144,9 @@ export function ReviewStep({ session, distanceM, defaultShotCount }: Props) {
         <div className="p-3 rounded-lg border border-line bg-bg-2 space-y-2">
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="text-[10px] text-muted tracking-wide">Shots</label>
+              <label htmlFor="review-step-shots" className="text-[10px] text-muted tracking-wide">Shots</label>
               <input
+                id="review-step-shots"
                 type="number"
                 min="1"
                 value={shotCount}
@@ -154,8 +155,9 @@ export function ReviewStep({ session, distanceM, defaultShotCount }: Props) {
               />
             </div>
             <div>
-              <label className="text-[10px] text-muted tracking-wide">Size (mm)</label>
+              <label htmlFor="review-step-size-mm" className="text-[10px] text-muted tracking-wide">Size (mm)</label>
               <input
+                id="review-step-size-mm"
                 type="number"
                 step="0.01"
                 min="0"
@@ -167,6 +169,7 @@ export function ReviewStep({ session, distanceM, defaultShotCount }: Props) {
             </div>
           </div>
           <input
+            aria-label="Group notes"
             type="text"
             value={notes}
             onChange={e => setNotes(e.target.value)}

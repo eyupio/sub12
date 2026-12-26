@@ -459,6 +459,7 @@ export default function LeagueDetail() {
             <div style={{ marginTop: 20, display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 280, marginLeft: 'auto', marginRight: 'auto' }}>
               {leagueSummary.join_policy === 'invite_code' && (
                 <input
+                  aria-label="Invite code"
                   type="text"
                   value={joinCode}
                   onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
@@ -608,6 +609,7 @@ export default function LeagueDetail() {
             {joinPolicy === 'invite_code' && (
               <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
                 <input
+                  aria-label="Invite code"
                   type="text"
                   value={joinCode}
                   onChange={e => setJoinCode(e.target.value)}

@@ -319,8 +319,8 @@ export default function AdminBackup() {
 
         <div className="grid md:grid-cols-3 gap-3">
           <div className="space-y-1">
-            <label className={labelCls}>Frequency</label>
-            <select className={inputCls} value={form.frequency} onChange={(e) => updateField('frequency', e.target.value as BackupSettings['frequency'])}>
+            <label htmlFor="admin-backup-frequency" className={labelCls}>Frequency</label>
+            <select id="admin-backup-frequency" className={inputCls} value={form.frequency} onChange={(e) => updateField('frequency', e.target.value as BackupSettings['frequency'])}>
               <option value="disabled">Disabled</option>
               <option value="hourly">Hourly</option>
               <option value="daily">Daily</option>
@@ -328,13 +328,13 @@ export default function AdminBackup() {
             </select>
           </div>
           <div className="space-y-1">
-            <label className={labelCls}>Hour of day (UTC)</label>
-            <input className={inputCls} value={form.hour_of_day} onChange={(e) => updateField('hour_of_day', e.target.value)} inputMode="numeric" />
+            <label htmlFor="admin-backup-hour-of-day-utc" className={labelCls}>Hour of day (UTC)</label>
+            <input id="admin-backup-hour-of-day-utc" className={inputCls} value={form.hour_of_day} onChange={(e) => updateField('hour_of_day', e.target.value)} inputMode="numeric" />
           </div>
           {form.frequency === 'weekly' && (
             <div className="space-y-1">
-              <label className={labelCls}>Day of week</label>
-              <select className={inputCls} value={form.day_of_week} onChange={(e) => updateField('day_of_week', e.target.value)}>
+              <label htmlFor="admin-backup-day-of-week" className={labelCls}>Day of week</label>
+              <select id="admin-backup-day-of-week" className={inputCls} value={form.day_of_week} onChange={(e) => updateField('day_of_week', e.target.value)}>
                 {dayNames.map((d, i) => <option key={d} value={i}>{d}</option>)}
               </select>
             </div>
@@ -343,8 +343,8 @@ export default function AdminBackup() {
 
         <h2 className="t-section-title pt-2">Destination</h2>
         <div className="space-y-1">
-          <label className={labelCls}>Destination</label>
-          <select className={inputCls} value={form.destination} onChange={(e) => updateField('destination', e.target.value as BackupSettings['destination'])}>
+          <label htmlFor="admin-backup-destination" className={labelCls}>Destination</label>
+          <select id="admin-backup-destination" className={inputCls} value={form.destination} onChange={(e) => updateField('destination', e.target.value as BackupSettings['destination'])}>
             <option value="local">Local disk</option>
             <option value="s3">S3-compatible</option>
             <option value="both">Both</option>
@@ -353,8 +353,8 @@ export default function AdminBackup() {
 
         {showLocal && (
           <div className="space-y-1">
-            <label className={labelCls}>Local path</label>
-            <input className={inputCls} value={form.local_path} onChange={(e) => updateField('local_path', e.target.value)} placeholder="/var/lib/sub12/backups" />
+            <label htmlFor="admin-backup-local-path" className={labelCls}>Local path</label>
+            <input id="admin-backup-local-path" className={inputCls} value={form.local_path} onChange={(e) => updateField('local_path', e.target.value)} placeholder="/var/lib/sub12/backups" />
           </div>
         )}
 
@@ -362,26 +362,26 @@ export default function AdminBackup() {
           <div className="space-y-3 border border-subtle rounded p-3">
             <div className="grid md:grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className={labelCls}>Endpoint</label>
-                <input className={inputCls} value={form.s3_endpoint} onChange={(e) => updateField('s3_endpoint', e.target.value)} placeholder="s3.amazonaws.com or minio.local:9000" />
+                <label htmlFor="admin-backup-endpoint" className={labelCls}>Endpoint</label>
+                <input id="admin-backup-endpoint" className={inputCls} value={form.s3_endpoint} onChange={(e) => updateField('s3_endpoint', e.target.value)} placeholder="s3.amazonaws.com or minio.local:9000" />
               </div>
               <div className="space-y-1">
-                <label className={labelCls}>Region</label>
-                <input className={inputCls} value={form.s3_region} onChange={(e) => updateField('s3_region', e.target.value)} placeholder="us-east-1" />
+                <label htmlFor="admin-backup-region" className={labelCls}>Region</label>
+                <input id="admin-backup-region" className={inputCls} value={form.s3_region} onChange={(e) => updateField('s3_region', e.target.value)} placeholder="us-east-1" />
               </div>
               <div className="space-y-1">
-                <label className={labelCls}>Bucket</label>
-                <input className={inputCls} value={form.s3_bucket} onChange={(e) => updateField('s3_bucket', e.target.value)} />
+                <label htmlFor="admin-backup-bucket" className={labelCls}>Bucket</label>
+                <input id="admin-backup-bucket" className={inputCls} value={form.s3_bucket} onChange={(e) => updateField('s3_bucket', e.target.value)} />
               </div>
               <div className="space-y-1">
-                <label className={labelCls}>Prefix (optional)</label>
-                <input className={inputCls} value={form.s3_prefix} onChange={(e) => updateField('s3_prefix', e.target.value)} placeholder="prod/backups" />
+                <label htmlFor="admin-backup-prefix" className={labelCls}>Prefix (optional)</label>
+                <input id="admin-backup-prefix" className={inputCls} value={form.s3_prefix} onChange={(e) => updateField('s3_prefix', e.target.value)} placeholder="prod/backups" />
               </div>
               <div className="space-y-1">
-                <label className={labelCls}>
+                <label htmlFor="admin-backup-access-key" className={labelCls}>
                   Access key {hasAccessKey && !form.updateAccessKey && <span className="text-muted">(saved)</span>}
                 </label>
-                <input className={inputCls} type="password" autoComplete="off" value={form.s3_access_key}
+                <input id="admin-backup-access-key" className={inputCls} type="password" autoComplete="off" value={form.s3_access_key}
                   disabled={hasAccessKey && !form.updateAccessKey}
                   onChange={(e) => updateField('s3_access_key', e.target.value)} />
                 {hasAccessKey && (
@@ -392,10 +392,10 @@ export default function AdminBackup() {
                 )}
               </div>
               <div className="space-y-1">
-                <label className={labelCls}>
+                <label htmlFor="admin-backup-secret-key" className={labelCls}>
                   Secret key {hasSecretKey && !form.updateSecretKey && <span className="text-muted">(saved)</span>}
                 </label>
-                <input className={inputCls} type="password" autoComplete="off" value={form.s3_secret_key}
+                <input id="admin-backup-secret-key" className={inputCls} type="password" autoComplete="off" value={form.s3_secret_key}
                   disabled={hasSecretKey && !form.updateSecretKey}
                   onChange={(e) => updateField('s3_secret_key', e.target.value)} />
                 {hasSecretKey && (
@@ -425,10 +425,10 @@ export default function AdminBackup() {
 
         <h2 className="t-section-title pt-2">Encryption</h2>
         <div className="space-y-1">
-          <label className={labelCls}>
+          <label htmlFor="admin-backup-passphrase" className={labelCls}>
             Passphrase {hasPassphrase && !form.updatePassphrase && <span className="text-muted">(saved)</span>}
           </label>
-          <input className={inputCls} type="password" autoComplete="off" value={form.passphrase}
+          <input id="admin-backup-passphrase" className={inputCls} type="password" autoComplete="off" value={form.passphrase}
             disabled={hasPassphrase && !form.updatePassphrase}
             onChange={(e) => updateField('passphrase', e.target.value)} />
           {hasPassphrase && (
@@ -443,13 +443,13 @@ export default function AdminBackup() {
         <h2 className="t-section-title pt-2">Retention</h2>
         <div className="grid md:grid-cols-2 gap-3">
           <div className="space-y-1">
-            <label className={labelCls}>Keep at most (count)</label>
-            <input className={inputCls} value={form.retain_count} onChange={(e) => updateField('retain_count', e.target.value)} inputMode="numeric" />
+            <label htmlFor="admin-backup-keep-at-most-count" className={labelCls}>Keep at most (count)</label>
+            <input id="admin-backup-keep-at-most-count" className={inputCls} value={form.retain_count} onChange={(e) => updateField('retain_count', e.target.value)} inputMode="numeric" />
             <p className="text-xs text-muted">0 = no count limit</p>
           </div>
           <div className="space-y-1">
-            <label className={labelCls}>Delete older than (days)</label>
-            <input className={inputCls} value={form.retain_days} onChange={(e) => updateField('retain_days', e.target.value)} inputMode="numeric" />
+            <label htmlFor="admin-backup-delete-older-than-days" className={labelCls}>Delete older than (days)</label>
+            <input id="admin-backup-delete-older-than-days" className={inputCls} value={form.retain_days} onChange={(e) => updateField('retain_days', e.target.value)} inputMode="numeric" />
             <p className="text-xs text-muted">0 = no age limit</p>
           </div>
         </div>
@@ -481,7 +481,7 @@ export default function AdminBackup() {
         <p className="text-xs text-muted">
           Encrypted backups up to 512 MiB are supported. Large restores can take several minutes; keep this page open.
         </p>
-        <input type="file" ref={fileInputRef} className="text-sm text-secondary" />
+        <input type="file" ref={fileInputRef} aria-label="Backup file to restore" className="text-sm text-secondary" />
         <button type="button" onClick={handleUploadRestore} disabled={uploadRestoreMutation.isPending} className={btnDanger}>
           {uploadRestoreMutation.isPending ? 'Restoring…' : 'Upload and restore'}
         </button>

@@ -22,7 +22,7 @@ export function PoweredBy({ className = '' }: { className?: string }) {
   const linkCls = 'hover:text-[var(--brass)] transition-colors'
 
   return (
-    <span className={`inline-flex flex-wrap items-baseline justify-center gap-x-1.5 opacity-70 ${className}`}>
+    <span className={`inline-flex flex-wrap items-baseline justify-center gap-x-1.5 ${className}`}>
       <span>Powered by</span>
       <a href={upstream.project_url} target="_blank" rel="noopener noreferrer" className={linkCls}>
         {upstream.project_name}

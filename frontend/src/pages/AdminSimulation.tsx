@@ -843,7 +843,7 @@ export default function AdminSimulation() {
               {runMutation.isPending ? 'Running…' : 'Run Now'}
             </button>
           </div>
-          {isDirty && <span className="text-xs text-amber-400 self-center">You have unsaved changes.</span>}
+          {isDirty && <span className="text-xs text-amber-700 dark:text-amber-400 self-center">You have unsaved changes.</span>}
         </div>
       </form>
 

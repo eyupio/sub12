@@ -150,6 +150,8 @@ export function UserHoverCard({
       placement={placement}
       delay={[300, 100]}
       interactive
+      // The trigger is a plain span, which has no role that can be "expanded".
+      aria={{ expanded: false }}
       arrow
       maxWidth={320}
       onShow={() => setShown(true)}

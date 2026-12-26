@@ -10,7 +10,7 @@ type SortKey = 'best_group_mm' | 'avg_group_mm' | 'test_count' | 'consistency'
 function consistencyClass(value?: number) {
   if (value == null) return 'text-muted'
   if (value <= 1.0) return 'text-[var(--success-text)]'
-  if (value <= 2.0) return 'text-amber-400'
+  if (value <= 2.0) return 'text-amber-700 dark:text-amber-400'
   return 'text-[var(--error-text)]'
 }
 
@@ -91,6 +91,7 @@ export default function ComboAnalytics() {
       {/* Rifle filter */}
       {riflesData && riflesData.items.length > 1 && (
         <select
+          aria-label="Filter by rifle"
           value={rifleId}
           onChange={e => setRifleId(e.target.value)}
           className="bg-surface border border-subtle rounded px-2.5 py-1.5 text-xs text-secondary focus:outline-none focus:border-[var(--brass)]/50 transition-colors"

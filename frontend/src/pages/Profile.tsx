@@ -406,21 +406,21 @@ function EditTab() {
             <AvatarUpload />
             <div className="flex-1 space-y-3">
               <div>
-                <label className="block text-[10px] tracking-widest uppercase text-muted mb-1">Display Name</label>
-                <input type="text" value={form.display_name ?? ''} onChange={(e) => setForm(f => ({ ...f, display_name: e.target.value }))} className={inputCls} placeholder="Your name" />
+                <label htmlFor="profile-display-name" className="block text-[10px] tracking-widest uppercase text-muted mb-1">Display Name</label>
+                <input id="profile-display-name" type="text" value={form.display_name ?? ''} onChange={(e) => setForm(f => ({ ...f, display_name: e.target.value }))} className={inputCls} placeholder="Your name" />
               </div>
               <div>
-                <label className="block text-[10px] tracking-widest uppercase text-muted mb-1">Bio</label>
-                <textarea value={form.bio ?? ''} onChange={(e) => setForm(f => ({ ...f, bio: e.target.value }))} rows={2} className={`${inputCls} resize-none`} placeholder="A few words about you" />
+                <label htmlFor="profile-bio" className="block text-[10px] tracking-widest uppercase text-muted mb-1">Bio</label>
+                <textarea id="profile-bio" value={form.bio ?? ''} onChange={(e) => setForm(f => ({ ...f, bio: e.target.value }))} rows={2} className={`${inputCls} resize-none`} placeholder="A few words about you" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[10px] tracking-widest uppercase text-muted mb-1">Location</label>
-                  <input type="text" value={form.location ?? ''} onChange={(e) => setForm(f => ({ ...f, location: e.target.value }))} className={inputCls} placeholder="e.g. Yorkshire" />
+                  <label htmlFor="profile-location" className="block text-[10px] tracking-widest uppercase text-muted mb-1">Location</label>
+                  <input id="profile-location" type="text" value={form.location ?? ''} onChange={(e) => setForm(f => ({ ...f, location: e.target.value }))} className={inputCls} placeholder="e.g. Yorkshire" />
                 </div>
                 <div>
-                  <label className="block text-[10px] tracking-widest uppercase text-muted mb-1">Club</label>
-                  <input type="text" value={form.club ?? ''} onChange={(e) => setForm(f => ({ ...f, club: e.target.value }))} className={inputCls} placeholder="e.g. YHFTA" />
+                  <label htmlFor="profile-club" className="block text-[10px] tracking-widest uppercase text-muted mb-1">Club</label>
+                  <input id="profile-club" type="text" value={form.club ?? ''} onChange={(e) => setForm(f => ({ ...f, club: e.target.value }))} className={inputCls} placeholder="e.g. YHFTA" />
                 </div>
               </div>
               <div>
@@ -469,7 +469,7 @@ function EditTab() {
           <p className="text-sm text-secondary">{user?.email}</p>
           {emailEditing && (
             <div className="space-y-2">
-              <input type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} placeholder="New email address" className={inputCls} />
+              <input aria-label="New email address" type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} placeholder="New email address" className={inputCls} />
               <div className="flex gap-2">
                 <button
                   onClick={() => emailChangeMutation.mutate(newEmail)}
@@ -773,7 +773,7 @@ function PrivacyTab() {
         </div>
       </div>
 
-      <div className="lc-section" style={{ borderColor: 'rgba(var(--error-rgb, 220, 38, 38), 0.25)' }}>
+      <div className="lc-section" style={{ borderColor: 'var(--error-border)' }}>
         <div className="lc-section-head">
           <span className="lc-section-title" style={{ color: 'var(--error-text)' }}><Trash2 size={12} /> Delete account</span>
         </div>
@@ -784,6 +784,7 @@ function PrivacyTab() {
           </p>
           <div className="flex gap-2">
             <input
+              aria-label="Type DELETE to confirm"
               type="text"
               value={deleteConfirm}
               onChange={(e) => setDeleteConfirm(e.target.value)}
@@ -1035,7 +1036,7 @@ function SecurityTab() {
               <button type="button" onClick={() => { setDisableMode('code'); setDisableSecret(''); setDisableError(null) }} aria-pressed={disableMode === 'code'} className={toggleModeCls(disableMode === 'code')}>Current 2FA code</button>
             </div>
             <form onSubmit={handleDisable} className="space-y-2">
-              <input type={disableMode === 'password' ? 'password' : 'text'} autoComplete={disableMode === 'password' ? 'current-password' : 'one-time-code'} inputMode={disableMode === 'code' ? 'numeric' : undefined} maxLength={disableMode === 'code' ? 16 : undefined} value={disableSecret} onChange={(e) => setDisableSecret(e.target.value)} placeholder={disableMode === 'password' ? 'Your password' : '6-digit or backup code'} className={inputCls} />
+              <input aria-label={disableMode === 'password' ? 'Your password' : '6-digit or backup code'} type={disableMode === 'password' ? 'password' : 'text'} autoComplete={disableMode === 'password' ? 'current-password' : 'one-time-code'} inputMode={disableMode === 'code' ? 'numeric' : undefined} maxLength={disableMode === 'code' ? 16 : undefined} value={disableSecret} onChange={(e) => setDisableSecret(e.target.value)} placeholder={disableMode === 'password' ? 'Your password' : '6-digit or backup code'} className={inputCls} />
               {disableError && <p className="text-xs text-[var(--error-text)]">{disableError}</p>}
               <div className="flex gap-2">
                 <button type="submit" disabled={disableMutation.isPending || !disableSecret.trim()} className="px-3 py-1.5 rounded bg-[var(--error-text)] text-white text-[11px] tracking-widests uppercase font-medium disabled:opacity-50">
@@ -1058,7 +1059,7 @@ function SecurityTab() {
               <>
                 <p className="text-sm text-muted">Existing backup codes will be invalidated. Enter your current 6-digit authenticator code to continue.</p>
                 <form onSubmit={handleRegenSubmit} className="space-y-2">
-                  <input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={regenCode} onChange={(e) => setRegenCode(e.target.value)} placeholder="••••••" className={`${inputCls} text-center tracking-[0.4em] font-mono`} />
+                  <input aria-label="6-digit authenticator code" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={regenCode} onChange={(e) => setRegenCode(e.target.value)} placeholder="••••••" className={`${inputCls} text-center tracking-[0.4em] font-mono`} />
                   {regenError && <p className="text-xs text-[var(--error-text)]">{regenError}</p>}
                   <div className="flex gap-2">
                     <button type="submit" disabled={regenMutation.isPending || !regenCode.trim()} className="px-4 py-2 rounded bg-[var(--brass)] text-inverse text-[11px] tracking-widest uppercase font-medium disabled:opacity-50">
@@ -1231,6 +1232,7 @@ function SocialTabContent() {
           <div className="relative">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
             <input
+              aria-label={`Search ${tab}`}
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}

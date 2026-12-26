@@ -78,6 +78,7 @@ export default function AdminSupportInbox() {
           <h2 className="t-subsection-title flex items-center gap-2"><Inbox size={16} className="text-[var(--brass)]" /> Submitted tickets</h2>
           <div className="flex flex-wrap gap-2">
             <select
+              aria-label="Filter tickets by status"
               className="rounded-md border border-subtle bg-transparent px-2 py-1.5 text-sm"
               value={ticketStatus}
               onChange={(e) => setTicketStatus(e.target.value as SupportTicketStatus)}
@@ -85,6 +86,7 @@ export default function AdminSupportInbox() {
               {ticketStatuses.map(s => <option key={s} value={s}>{s}</option>)}
             </select>
             <select
+              aria-label="Filter tickets by category"
               className="rounded-md border border-subtle bg-transparent px-2 py-1.5 text-sm"
               value={ticketCategory}
               onChange={(e) => setTicketCategory(e.target.value as SupportTicketCategory | 'all')}
@@ -119,6 +121,7 @@ export default function AdminSupportInbox() {
                     <span className="text-xs text-muted">Updating…</span>
                   )}
                   <select
+                    aria-label={`Status of ${ticket.title}`}
                     className="rounded-md border border-subtle bg-transparent px-2 py-1.5 text-xs"
                     value={ticket.status}
                     disabled={transitionStatusMutation.isPending}
@@ -156,6 +159,7 @@ export default function AdminSupportInbox() {
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <select
+                    aria-label={`Status of ${feature.title}`}
                     className="rounded-md border border-subtle bg-transparent px-2 py-1.5 text-xs"
                     value={feature.status}
                     disabled={updateFeatureStatusMutation.isPending}
@@ -185,14 +189,14 @@ export default function AdminSupportInbox() {
                     <>
                       <button
                         type="button"
-                        className="inline-flex items-center gap-1 rounded-md border border-subtle px-2 py-1.5 text-xs hover:bg-[color:var(--surface-muted)]"
+                        className="inline-flex items-center gap-1 rounded-md border border-subtle px-2 py-1.5 text-xs hover:bg-[color:var(--surface-2)]"
                         onClick={() => setEditingFeature(feature)}
                       >
                         <Pencil size={12} /> Edit
                       </button>
                       <button
                         type="button"
-                        className="inline-flex items-center gap-1 rounded-md border border-subtle px-2 py-1.5 text-xs text-[var(--error-text)] hover:bg-[color:var(--surface-muted)]"
+                        className="inline-flex items-center gap-1 rounded-md border border-subtle px-2 py-1.5 text-xs text-[var(--error-text)] hover:bg-[color:var(--surface-2)]"
                         onClick={() => setDeletingFeatureId(feature.id)}
                       >
                         <Trash2 size={12} />
@@ -262,7 +266,7 @@ function FeatureRequestEditDialog({ feature, onClose, onSaved }: FeatureRequestE
       <div ref={dialogRef} tabIndex={-1} className="w-full max-w-lg rounded-2xl border border-subtle bg-surface p-4 md:p-6">
         <div className="flex items-center justify-between gap-3">
           <h3 className="t-subsection-title">Edit feature request</h3>
-          <button type="button" className="rounded-md p-1 hover:bg-[color:var(--surface-muted)]" onClick={onClose} aria-label="Close">
+          <button type="button" className="rounded-md p-1 hover:bg-[color:var(--surface-2)]" onClick={onClose} aria-label="Close">
             <X size={16} />
           </button>
         </div>

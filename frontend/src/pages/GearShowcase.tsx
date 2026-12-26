@@ -101,7 +101,7 @@ function PercentileDial({ percentile, rank, owners }: { percentile: number; rank
         aria-label={`You are in the ${topPercentLabel(percentile).toLowerCase()} of ${owners} shooters running this model`}>
         <path
           d={`M ${stroke / 2} ${size / 2} A ${radius} ${radius} 0 0 1 ${size - stroke / 2} ${size / 2}`}
-          fill="none" stroke="var(--color-border-subtle, #333)" strokeWidth={stroke} strokeLinecap="round" opacity={0.5}
+          fill="none" stroke="var(--border-subtle)" strokeWidth={stroke} strokeLinecap="round" opacity={0.5}
         />
         <path
           d={`M ${stroke / 2} ${size / 2} A ${radius} ${radius} 0 0 1 ${size - stroke / 2} ${size / 2}`}

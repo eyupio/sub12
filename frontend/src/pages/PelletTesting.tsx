@@ -304,7 +304,7 @@ function OverviewTab({
       )}
 
       {/* Recent + Top combos */}
-      <section className="grid lg:grid-cols-2 gap-8 lg:gap-10">
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-10">
         <div>
           <div className="flex items-baseline justify-between mb-3">
             <h3 className="t-subsection-title">Recent test sessions</h3>
@@ -626,7 +626,7 @@ function Chip({
       type="button"
       onClick={onClick}
       className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] whitespace-nowrap transition-colors ${
-        active ? 'bg-ink text-inverse' : 'border border-line text-ink-2 hover:border-gold/40'
+        active ? 'bg-[var(--ink)] text-inverse' : 'border border-line text-ink-2 hover:border-gold/40'
       }`}
     >
       {children}
@@ -813,7 +813,7 @@ function SortPill({
       type="button"
       onClick={onClick}
       className={`px-3 py-1.5 rounded-full text-[11px] uppercase tracking-widest transition-colors ${
-        active ? 'bg-ink text-inverse' : 'border border-line text-muted hover:text-ink-2'
+        active ? 'bg-[var(--ink)] text-inverse' : 'border border-line text-muted hover:text-ink-2'
       }`}
     >
       {children}

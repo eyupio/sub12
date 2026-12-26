@@ -77,6 +77,7 @@ function PrivateClubSummary({ clubId }: { clubId: string }) {
         {needsCode && (
           <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <input
+              aria-label="Invite code"
               value={joinCode}
               onChange={(e) => setJoinCode(e.target.value)}
               placeholder="Invite code"
@@ -391,6 +392,7 @@ export default function ClubDetail() {
             </div>
             {needsJoinCode && (
               <input
+                aria-label="Join code"
                 type="text"
                 value={joinCodeInput}
                 onChange={e => setJoinCodeInput(e.target.value)}

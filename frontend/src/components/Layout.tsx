@@ -238,7 +238,7 @@ export default function Layout({ children }: PropsWithChildren) {
           <Tooltip content={tips.homeLogo} placement="right">
             <Link
               to="/"
-              aria-label="Go to dashboard and refresh"
+              aria-label={`${branding.site_name || 'SUB12'}: go to dashboard and refresh`}
               onClick={() => { void refreshData() }}
               className="inline-block hover:opacity-80 transition-opacity"
             >
@@ -247,7 +247,7 @@ export default function Layout({ children }: PropsWithChildren) {
           </Tooltip>
         </div>
 
-        <nav className="flex-1 py-4 px-3 space-y-1" aria-label="Primary">
+        <nav className="flex-1 min-h-0 overflow-y-auto py-4 px-3 space-y-1" aria-label="Primary">
           {navItems.map(({ to, icon: Icon, label }) => {
             const showBadge = to === '/drafts' && draftCount > 0
             return (
@@ -260,7 +260,7 @@ export default function Layout({ children }: PropsWithChildren) {
                 <Icon size={20} className="shrink-0 transition-transform duration-200 group-hover:scale-110" />
                 <span className="flex-1">{label}</span>
                 {showBadge && (
-                  <span className="text-[10px] font-medium tracking-wide px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400 u-tnum">
+                  <span className="text-[10px] font-medium tracking-wide px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-400 u-tnum">
                     {draftCount}
                   </span>
                 )}
@@ -307,7 +307,7 @@ export default function Layout({ children }: PropsWithChildren) {
         >
           <Link
             to="/"
-            aria-label="Go to dashboard and refresh"
+            aria-label={`${branding.site_name || 'SUB12'}: go to dashboard and refresh`}
             onClick={() => { haptics.tapLight(); void refreshData() }}
             className="inline-block hover:opacity-80 transition-opacity"
           >
@@ -375,9 +375,9 @@ export default function Layout({ children }: PropsWithChildren) {
             {/* A rebranded deployment puts its own name here; sub12.io still
                 gets the unbranded lockup it always had. */}
             {branding.site_name && branding.site_name !== 'SUB12' ? (
-              <span className="opacity-70">© {branding.site_name}</span>
+              <span>© {branding.site_name}</span>
             ) : (
-              <span className="opacity-70 inline-flex items-baseline">
+              <span className="inline-flex items-baseline">
                 <span>©&nbsp;</span>
                 <span className="inline-flex items-baseline" style={{ fontFamily: 'var(--serif)' }}>
                   <span className="font-bold">SUB</span>
@@ -469,7 +469,7 @@ export default function Layout({ children }: PropsWithChildren) {
                       <Icon size={18} className="text-muted shrink-0" />
                       <span className="flex-1">{label}</span>
                       {showBadge && (
-                        <span className="text-[10px] font-medium tracking-wide px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400 u-tnum">
+                        <span className="text-[10px] font-medium tracking-wide px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-400 u-tnum">
                           {draftCount}
                         </span>
                       )}
@@ -511,6 +511,8 @@ function QuickCaptureFabWhenAppropriate() {
   const hide =
     path.startsWith('/quick-capture') ||
     path === '/scores/new' ||
+    // Pellet testing floats its own capture button in the same corner.
+    path === '/pellet-testing' ||
     path === '/pellet-testing/new' ||
     path === '/login' ||
     path === '/register'

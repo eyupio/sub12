@@ -325,6 +325,7 @@ export default function PrivacyCenter() {
         </p>
         <div className="flex gap-2">
           <input
+            aria-label="Type DELETE to confirm"
             type="text"
             value={deleteConfirm}
             onChange={(e) => setDeleteConfirm(e.target.value)}

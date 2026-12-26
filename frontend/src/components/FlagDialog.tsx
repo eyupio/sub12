@@ -88,7 +88,7 @@ export function FlagDialog({ open, targetLabel, onClose, onSubmit }: FlagDialogP
         className="relative bg-surface border border-subtle rounded-lg shadow-xl w-full max-w-sm p-5 space-y-4"
       >
         <div className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-full bg-[var(--warning-bg,rgba(234,179,8,0.15))] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-full bg-[var(--gold-tint)] flex items-center justify-center shrink-0">
             <Flag size={18} className="text-[var(--warning-text,#b45309)]" />
           </div>
           <div className="flex-1">

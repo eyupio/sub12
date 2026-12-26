@@ -294,21 +294,23 @@ function FilterBar({
   onSort: (sort: FeedSort) => void
 }) {
   return (
-    <div className="feed-filterbar" role="tablist" aria-label="Feed filters">
-      {FILTERS.map(({ key, label, icon: Icon }) => (
-        <button
-          key={key}
-          type="button"
-          role="tab"
-          aria-selected={active === key}
-          className={`feed-chip ${active === key ? 'is-active' : ''}`}
-          onClick={() => onFilter(key)}
-        >
-          <Icon size={13} />
-          {label}
-          <span>{counts[key]}</span>
-        </button>
-      ))}
+    <div className="feed-filterbar">
+      <div className="contents" role="tablist" aria-label="Feed filters">
+        {FILTERS.map(({ key, label, icon: Icon }) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={active === key}
+            className={`feed-chip ${active === key ? 'is-active' : ''}`}
+            onClick={() => onFilter(key)}
+          >
+            <Icon size={13} />
+            {label}
+            <span>{counts[key]}</span>
+          </button>
+        ))}
+      </div>
       <div className="feed-filter-spacer" />
       <label className="feed-sort">
         <span>Sort</span>

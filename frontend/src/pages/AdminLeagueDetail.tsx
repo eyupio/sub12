@@ -289,8 +289,9 @@ export default function AdminLeagueDetail() {
         <h2 className="t-section-title">Settings</h2>
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <label className={labelCls}>Name</label>
+            <label htmlFor="admin-league-detail-name" className={labelCls}>Name</label>
             <input
+              id="admin-league-detail-name"
               type="text"
               value={name}
               onChange={e => setName(e.target.value)}
@@ -298,8 +299,9 @@ export default function AdminLeagueDetail() {
             />
           </div>
           <div className="space-y-1.5">
-            <label className={labelCls}>Description</label>
+            <label htmlFor="admin-league-detail-description" className={labelCls}>Description</label>
             <textarea
+              id="admin-league-detail-description"
               value={description}
               onChange={e => setDescription(e.target.value)}
               rows={2}

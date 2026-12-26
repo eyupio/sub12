@@ -446,7 +446,7 @@ function JoinForm({
     <Section title="Join this event">
       <form onSubmit={submit} className="space-y-2" style={{ padding: '14px 18px' }}>
         {categoryOptions.length > 0 && (
-          <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={inputCls}>
+          <select aria-label="Category (optional)" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={inputCls}>
             <option value="">Category (optional)</option>
             {categoryOptions.map((c) => (
               <option key={c.id} value={c.id}>
@@ -456,6 +456,7 @@ function JoinForm({
           </select>
         )}
         <input
+          aria-label="Team (optional)"
           type="text"
           value={team}
           onChange={(e) => setTeam(e.target.value)}
@@ -521,6 +522,7 @@ function AddGuestForm({
   return (
     <form onSubmit={onSubmit} className="space-y-2 mb-3">
       <input
+        aria-label="Guest name"
         type="text"
         value={name}
         onChange={(e) => setName(e.target.value)}
@@ -529,6 +531,7 @@ function AddGuestForm({
         className={inputCls}
       />
       <input
+        aria-label="Team (optional)"
         type="text"
         value={team}
         onChange={(e) => setTeam(e.target.value)}
@@ -536,7 +539,7 @@ function AddGuestForm({
         className={inputCls}
       />
       {categoryOptions.length > 0 && (
-        <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={inputCls}>
+        <select aria-label="Category (optional)" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={inputCls}>
           <option value="">Category (optional)</option>
           {categoryOptions.map((c) => (
             <option key={c.id} value={c.id}>
@@ -1004,6 +1007,7 @@ function CardSubmissionSection({
               {rejectingId === c.participant_id && (
                 <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}>
                   <textarea
+                    aria-label="Reason for rejection"
                     placeholder="Reason for rejection (required)"
                     value={rejectReason}
                     onChange={(e) => setRejectReason(e.target.value)}
