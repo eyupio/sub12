@@ -94,9 +94,9 @@ export function PickerModal({ open, title, items, loading, emptyMessage, onSelec
               key={item.id}
               type="button"
               onClick={() => onSelect(item.id)}
-              className="w-full flex items-center gap-3 px-3 py-2 rounded hover:bg-[var(--hover-bg,rgba(0,0,0,0.04))] transition text-left"
+              className="w-full flex items-center gap-3 px-3 py-2 rounded hover:bg-[var(--surface-hover)] transition text-left"
             >
-              <div className="w-10 h-10 rounded bg-[var(--muted-bg,rgba(0,0,0,0.05))] flex items-center justify-center overflow-hidden shrink-0">
+              <div className="w-10 h-10 rounded bg-[var(--surface-active)] flex items-center justify-center overflow-hidden shrink-0">
                 {item.thumbUrl ? (
                   <img src={item.thumbUrl} alt="" className="w-full h-full object-cover" />
                 ) : (

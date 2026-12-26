@@ -125,6 +125,8 @@ func (r *SiteSettingsRepository) ClaimSetup(ctx context.Context) (bool, error) {
 // before it creates an administrator: leaving the deployment stamped would
 // lock the operator out of the wizard with no account to log in with.
 func (r *SiteSettingsRepository) ReleaseSetup(ctx context.Context) error {
+	// The claim is released even when the attempt failed because the caller left.
+	ctx = context.WithoutCancel(ctx)
 	if _, err := r.db.Exec(ctx, `
 		UPDATE site_settings
 		SET setup_completed_at = NULL, updated_at = NOW()

@@ -22,7 +22,7 @@ func NewAdminEvents(svc *service.EventService) *AdminEventsHandler {
 func (h *AdminEventsHandler) List(w http.ResponseWriter, r *http.Request) {
 	items, err := h.svc.AdminListEvents(r.Context())
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list events")
+		writeInternalError(w, err, "failed to list events")
 		return
 	}
 	if items == nil {
@@ -43,7 +43,7 @@ func (h *AdminEventsHandler) Delete(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "event not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to delete event")
+		writeInternalError(w, err, "failed to delete event")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

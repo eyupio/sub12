@@ -179,6 +179,18 @@ func (r *BackupRepository) FinishRun(ctx context.Context, id, status string, siz
 	return err
 }
 
+// FailInterruptedRuns closes runs still marked running long after any backup
+// could be: the process was killed, or the row came out of a restored dump,
+// which always contains the run that made it.
+func (r *BackupRepository) FailInterruptedRuns(ctx context.Context) error {
+	_, err := r.db.Exec(ctx, `
+		UPDATE backup_runs
+		SET status = 'failed', finished_at = NOW(), error = 'interrupted before it finished'
+		WHERE status = 'running' AND started_at < NOW() - INTERVAL '1 hour'
+	`)
+	return err
+}
+
 func (r *BackupRepository) GetRun(ctx context.Context, id string) (*model.BackupRun, error) {
 	run, err := scanBackupRun(r.db.QueryRow(ctx, `
 		SELECT `+backupRunCols+` FROM backup_runs WHERE id = $1::uuid

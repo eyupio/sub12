@@ -75,12 +75,12 @@ function CreateClubModal({ onClose }: { onClose: () => void }) {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <label className="t-section-title">Club Name</label>
-            <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Riverside Rifle Club" className="w-full bg-surface border border-subtle rounded px-3 py-2.5 text-sm text-primary placeholder-muted focus:outline-none focus:border-[var(--gold)]/50 transition-colors" autoFocus />
+            <label htmlFor="clubs-club-name" className="t-section-title">Club Name</label>
+            <input id="clubs-club-name" type="text" value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Riverside Rifle Club" className="w-full bg-surface border border-subtle rounded px-3 py-2.5 text-sm text-primary placeholder-muted focus:outline-none focus:border-[var(--gold)]/50 transition-colors" autoFocus />
           </div>
           <div className="space-y-1.5">
-            <label className="t-section-title">Description <span className="text-muted">(optional)</span></label>
-            <textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="A short description of your club" rows={2} className="w-full bg-surface border border-subtle rounded px-3 py-2.5 text-sm text-primary placeholder-muted focus:outline-none focus:border-[var(--gold)]/50 transition-colors resize-none" />
+            <label htmlFor="clubs-description" className="t-section-title">Description <span className="text-muted">(optional)</span></label>
+            <textarea id="clubs-description" value={description} onChange={e => setDescription(e.target.value)} placeholder="A short description of your club" rows={2} className="w-full bg-surface border border-subtle rounded px-3 py-2.5 text-sm text-primary placeholder-muted focus:outline-none focus:border-[var(--gold)]/50 transition-colors resize-none" />
           </div>
           <div className="space-y-1.5">
             <label className="t-section-title">Visibility</label>

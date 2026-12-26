@@ -26,7 +26,7 @@ func (h *StatsHandler) GetMe(w http.ResponseWriter, r *http.Request) {
 
 	stats, err := h.svc.GetUserStats(r.Context(), userID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to fetch stats")
+		writeInternalError(w, err, "failed to fetch stats")
 		return
 	}
 
@@ -43,7 +43,7 @@ func (h *StatsHandler) GetRifleStats(w http.ResponseWriter, r *http.Request) {
 
 	stats, err := h.svc.GetRifleStats(r.Context(), userID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to fetch rifle stats")
+		writeInternalError(w, err, "failed to fetch rifle stats")
 		return
 	}
 
@@ -73,7 +73,7 @@ func (h *StatsHandler) GetScoreTrends(w http.ResponseWriter, r *http.Request) {
 
 	points, err := h.svc.GetScoreTrends(r.Context(), userID, period, rifleID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to fetch score trends")
+		writeInternalError(w, err, "failed to fetch score trends")
 		return
 	}
 

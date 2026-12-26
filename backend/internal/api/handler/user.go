@@ -33,7 +33,7 @@ func (h *UserHandler) SearchUsers(w http.ResponseWriter, r *http.Request) {
 
 	results, err := h.svc.SearchUsers(r.Context(), q, viewerID, limit)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to search users")
+		writeInternalError(w, err, "failed to search users")
 		return
 	}
 	if results == nil {
@@ -55,7 +55,7 @@ func (h *UserHandler) GetProfile(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "user not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to fetch profile")
+		writeInternalError(w, err, "failed to fetch profile")
 		return
 	}
 	writeJSON(w, http.StatusOK, profile)
@@ -81,7 +81,7 @@ func (h *UserHandler) UpdateMe(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to update profile")
+		writeInternalError(w, err, "failed to update profile")
 		return
 	}
 
@@ -110,14 +110,14 @@ func (h *UserHandler) UploadAvatar(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadRequest, "unsupported image type (use JPEG, PNG, or WebP)")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to read image")
+		writeInternalError(w, err, "failed to read image")
 		return
 	}
 
 	// Store image in database
 	img, err := h.images.Create(r.Context(), userID, data, contentType)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to store image")
+		writeInternalError(w, err, "failed to store image")
 		return
 	}
 
@@ -125,7 +125,7 @@ func (h *UserHandler) UploadAvatar(w http.ResponseWriter, r *http.Request) {
 	avatarURL := fmt.Sprintf("/api/v1/images/%s", img.ID)
 	user, err := h.svc.UpdateAvatarURL(r.Context(), userID, avatarURL)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to update avatar")
+		writeInternalError(w, err, "failed to update avatar")
 		return
 	}
 
@@ -146,7 +146,7 @@ func (h *UserHandler) DeleteAvatar(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "user not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to remove avatar")
+		writeInternalError(w, err, "failed to remove avatar")
 		return
 	}
 
@@ -193,7 +193,7 @@ func (h *UserHandler) RequestEmailChange(w http.ResponseWriter, r *http.Request)
 			writeError(w, http.StatusConflict, "email already in use")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to request email change")
+		writeInternalError(w, err, "failed to request email change")
 		return
 	}
 
@@ -212,7 +212,7 @@ func (h *UserHandler) DeleteMe(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "account not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to delete account")
+		writeInternalError(w, err, "failed to delete account")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -236,7 +236,7 @@ func (h *UserHandler) RequestExport(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "account not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to export data")
+		writeInternalError(w, err, "failed to export data")
 		return
 	}
 	w.Header().Set("Content-Disposition", `attachment; filename="sub12-data-export.json"`)
@@ -273,7 +273,7 @@ func (h *UserHandler) ConfirmEmailChange(w http.ResponseWriter, r *http.Request)
 			writeError(w, http.StatusConflict, "email already in use")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to confirm email change")
+		writeInternalError(w, err, "failed to confirm email change")
 		return
 	}
 

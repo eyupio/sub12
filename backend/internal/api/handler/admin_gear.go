@@ -19,7 +19,7 @@ func NewAdminGear(svc *service.AdminGearService) *AdminGearHandler {
 func (h *AdminGearHandler) Stats(w http.ResponseWriter, r *http.Request) {
 	stats, err := h.svc.GetStats(r.Context())
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to fetch gear stats")
+		writeInternalError(w, err, "failed to fetch gear stats")
 		return
 	}
 	writeJSON(w, http.StatusOK, stats)
@@ -32,7 +32,7 @@ func (h *AdminGearHandler) ListModels(w http.ResponseWriter, r *http.Request) {
 
 	items, total, err := h.svc.ListModels(r.Context(), q.Get("kind"), q.Get("q"), q.Get("sort"), limit, offset)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list gear models")
+		writeInternalError(w, err, "failed to list gear models")
 		return
 	}
 	if items == nil {
@@ -52,7 +52,7 @@ func (h *AdminGearHandler) ModelDetail(w http.ResponseWriter, r *http.Request) {
 
 	detail, err := h.svc.GetModelDetail(r.Context(), q.Get("kind"), make, modelName)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to fetch gear model detail")
+		writeInternalError(w, err, "failed to fetch gear model detail")
 		return
 	}
 	writeJSON(w, http.StatusOK, detail)

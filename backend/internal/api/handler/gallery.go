@@ -26,7 +26,7 @@ func (h *GalleryHandler) ListMine(w http.ResponseWriter, r *http.Request) {
 
 	items, err := h.svc.ListForUser(r.Context(), userID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to load gallery")
+		writeInternalError(w, err, "failed to load gallery")
 		return
 	}
 	if items == nil {

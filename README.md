@@ -419,7 +419,7 @@ rather not discover at the moment you need a backup.
 
 Admin → Backups and the first-run restore screen accept encrypted restore
 uploads up to 512 MiB and allow up to 30 minutes for the upload and `pg_restore`
-to complete. A reverse proxy or
+to complete. A restore that fails leaves the database as it was. A reverse proxy or
 CDN in front of sub12 must allow the same body size and duration. When an
 upstream service imposes a lower limit, reach `${WEB_PORT:-3000}` through a
 trusted local connection or SSH tunnel for the restore; the backend port should

@@ -215,8 +215,9 @@ export default function AdminEmailTemplates() {
               </label>
 
               <div className="space-y-1">
-                <label className={labelCls}>Subject</label>
+                <label htmlFor="admin-email-templates-subject" className={labelCls}>Subject</label>
                 <input
+                  id="admin-email-templates-subject"
                   value={form.subject_template}
                   onChange={(e) => setForm((prev) => ({ ...prev, subject_template: e.target.value }))}
                   className={inputCls}
@@ -225,16 +226,18 @@ export default function AdminEmailTemplates() {
 
               <div className="grid gap-3 md:grid-cols-2">
                 <div className="space-y-1">
-                  <label className={labelCls}>HTML</label>
+                  <label htmlFor="admin-email-templates-html" className={labelCls}>HTML</label>
                   <textarea
+                    id="admin-email-templates-html"
                     value={form.html_template}
                     onChange={(e) => setForm((prev) => ({ ...prev, html_template: e.target.value }))}
                     className={textareaCls}
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className={labelCls}>Text</label>
+                  <label htmlFor="admin-email-templates-text" className={labelCls}>Text</label>
                   <textarea
+                    id="admin-email-templates-text"
                     value={form.text_template}
                     onChange={(e) => setForm((prev) => ({ ...prev, text_template: e.target.value }))}
                     className={textareaCls}
@@ -254,7 +257,7 @@ export default function AdminEmailTemplates() {
                 >
                   {previewMutation.isPending ? 'Rendering...' : 'Preview'}
                 </button>
-                {isDirty && <span className="text-xs text-amber-400 self-center">You have unsaved changes.</span>}
+                {isDirty && <span className="text-xs text-amber-700 dark:text-amber-400 self-center">You have unsaved changes.</span>}
               </div>
             </form>
           )}

@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { adminEmailApi, UpdateSMTPSettingsInput } from '../api/adminEmail'
 import { SMTPSettingsFormState, validateSMTPSettingsForm } from './adminEmailValidation'
+import { ApiError } from '../api/client'
 import { SkeletonPage } from '../components/Skeleton'
 
 const inputCls = 'w-full bg-surface border border-subtle rounded px-3 py-2.5 text-sm text-primary placeholder-muted focus:outline-none focus:border-[var(--brass)]/50 transition-colors'
@@ -48,7 +49,7 @@ export default function AdminEmailSettings() {
       try {
         return await adminEmailApi.getSettings()
       } catch (err) {
-        if (err instanceof Error && err.message.includes('API error 404')) return null
+        if (err instanceof ApiError && err.status === 404) return null
         throw err
       }
     },
@@ -217,6 +218,7 @@ export default function AdminEmailSettings() {
               </div>
             ) : (
               <input
+                aria-label="Password"
                 type="password"
                 value={form.password}
                 onChange={(e) => updateField('password', e.target.value)}
@@ -256,7 +258,7 @@ export default function AdminEmailSettings() {
           <button type="button" className={btnSecondary} disabled={testMutation.isPending} onClick={() => testMutation.mutate()}>
             {testMutation.isPending ? 'Testing...' : 'Test Send'}
           </button>
-          {isDirty && <span className="text-xs text-amber-400 self-center">You have unsaved changes.</span>}
+          {isDirty && <span className="text-xs text-amber-700 dark:text-amber-400 self-center">You have unsaved changes.</span>}
         </div>
       </form>
     </div>

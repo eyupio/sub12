@@ -43,7 +43,7 @@ func (h *SocialHandler) Follow(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "user not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to follow user")
+		writeInternalError(w, err, "failed to follow user")
 		return
 	}
 
@@ -73,7 +73,7 @@ func (h *SocialHandler) Unfollow(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to unfollow user")
+		writeInternalError(w, err, "failed to unfollow user")
 		return
 	}
 
@@ -106,7 +106,7 @@ func (h *SocialHandler) BulkUnfollow(w http.ResponseWriter, r *http.Request) {
 
 	unfollowed, err := h.svc.BulkUnfollow(r.Context(), followerID, input.UserIDs)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to unfollow users")
+		writeInternalError(w, err, "failed to unfollow users")
 		return
 	}
 
@@ -134,7 +134,7 @@ func (h *SocialHandler) ListFollowers(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusForbidden, "this profile is private")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to list followers")
+		writeInternalError(w, err, "failed to list followers")
 		return
 	}
 
@@ -162,7 +162,7 @@ func (h *SocialHandler) ListFollowing(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusForbidden, "this profile is private")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to list following")
+		writeInternalError(w, err, "failed to list following")
 		return
 	}
 
@@ -179,7 +179,7 @@ func (h *SocialHandler) ListFollowRequests(w http.ResponseWriter, r *http.Reques
 
 	reqs, err := h.svc.ListFollowRequests(r.Context(), userID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list follow requests")
+		writeInternalError(w, err, "failed to list follow requests")
 		return
 	}
 
@@ -214,7 +214,7 @@ func (h *SocialHandler) DecideFollowRequest(w http.ResponseWriter, r *http.Reque
 			writeError(w, http.StatusNotFound, "follow request not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to decide follow request")
+		writeInternalError(w, err, "failed to decide follow request")
 		return
 	}
 

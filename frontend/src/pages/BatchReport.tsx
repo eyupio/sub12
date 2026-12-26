@@ -69,7 +69,7 @@ export default function BatchReport() {
                   </td>
                   <td className="py-2.5 text-right font-mono">
                     {entry.consistency_score != null ? (
-                      <span className={entry.consistency_score < 1.0 ? 'text-green-400' : entry.consistency_score < 2.0 ? 'text-amber-400' : 'text-red-400'}>
+                      <span className={entry.consistency_score < 1.0 ? 'text-green-400' : entry.consistency_score < 2.0 ? 'text-amber-700 dark:text-amber-400' : 'text-red-400'}>
                         σ {entry.consistency_score.toFixed(2)}
                       </span>
                     ) : '—'}

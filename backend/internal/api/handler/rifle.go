@@ -40,7 +40,7 @@ func (h *RifleHandler) Create(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to create rifle")
+		writeInternalError(w, err, "failed to create rifle")
 		return
 	}
 	writeJSON(w, http.StatusCreated, rifle)
@@ -56,7 +56,7 @@ func (h *RifleHandler) List(w http.ResponseWriter, r *http.Request) {
 	activeOnly := r.URL.Query().Get("all") != "true"
 	rifles, err := h.svc.List(r.Context(), userID, activeOnly)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list rifles")
+		writeInternalError(w, err, "failed to list rifles")
 		return
 	}
 	if rifles == nil {
@@ -84,7 +84,7 @@ func (h *RifleHandler) Update(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "rifle not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to update rifle")
+		writeInternalError(w, err, "failed to update rifle")
 		return
 	}
 	writeJSON(w, http.StatusOK, rifle)
@@ -103,7 +103,7 @@ func (h *RifleHandler) Delete(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "rifle not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to delete rifle")
+		writeInternalError(w, err, "failed to delete rifle")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -133,7 +133,7 @@ func (h *RifleHandler) UploadImage(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadRequest, "unsupported image type (use JPEG, PNG, or WebP)")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to read image")
+		writeInternalError(w, err, "failed to read image")
 		return
 	}
 
@@ -144,20 +144,20 @@ func (h *RifleHandler) UploadImage(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "rifle not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to verify rifle")
+		writeInternalError(w, err, "failed to verify rifle")
 		return
 	}
 
 	img, err := h.images.Create(r.Context(), userID, data, contentType)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to store image")
+		writeInternalError(w, err, "failed to store image")
 		return
 	}
 
 	imageURL := fmt.Sprintf("/api/v1/images/%s", img.ID)
 	rifle, err := h.svc.UpdateImageURL(r.Context(), rifleID, userID, imageURL)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to update rifle")
+		writeInternalError(w, err, "failed to update rifle")
 		return
 	}
 

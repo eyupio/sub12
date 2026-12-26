@@ -15,6 +15,7 @@ const defaultRequiredConfirmations int16 = 3
 
 var (
 	ErrCardIsLeague          = errors.New("league cards use league verification")
+	ErrCardIsEvent           = errors.New("event cards use event verification")
 	ErrCardIsDraft           = errors.New("draft cards cannot be reviewed")
 	ErrCardIsPrivate         = errors.New("private cards cannot be reviewed")
 	ErrCardAlreadyVerified   = errors.New("card already verified")
@@ -39,7 +40,7 @@ type ScoreConfirmationRepo interface {
 	ConfirmScore(ctx context.Context, scoreCardID, userID string) (*model.ScoreConfirmation, error)
 	ListConfirmations(ctx context.Context, scoreCardID string) ([]*model.ScoreConfirmation, error)
 	GetConfirmationCount(ctx context.Context, scoreCardID string) (int, error)
-	UpdateScoreVerification(ctx context.Context, scoreCardID, status string) error
+	VerifyIfPending(ctx context.Context, scoreCardID string) (bool, error)
 }
 
 // ScoreCardLookupRepo exposes the minimal score-card fields the community
@@ -151,6 +152,9 @@ func (s *CommunityReviewService) RequestReview(ctx context.Context, scoreCardID,
 	}
 	if card.LeagueRoundID != nil {
 		return nil, ErrCardIsLeague
+	}
+	if card.EventParticipantID != nil {
+		return nil, ErrCardIsEvent
 	}
 	if card.IsDraft {
 		return nil, ErrCardIsDraft
@@ -292,6 +296,15 @@ func (s *CommunityReviewService) ConfirmCard(ctx context.Context, scoreCardID, r
 	if ownerID == reviewerID {
 		return ErrCannotConfirmOwn
 	}
+	// A request opened on an event card before those were refused stays closed
+	// to confirmations: only the event's scorers rule on it.
+	if card, err := s.cards.GetPublicByID(ctx, scoreCardID); errors.Is(err, repository.ErrNotFound) {
+		return ErrReviewRequestNotFound
+	} else if err != nil {
+		return err
+	} else if card.EventParticipantID != nil {
+		return ErrReviewRequestNotFound
+	}
 
 	if _, err := s.confirms.ConfirmScore(ctx, scoreCardID, reviewerID); err != nil {
 		if errors.Is(err, repository.ErrConflict) {
@@ -314,7 +327,7 @@ func (s *CommunityReviewService) ConfirmCard(ctx context.Context, scoreCardID, r
 			return err
 		}
 		if verified {
-			if err := s.confirms.UpdateScoreVerification(ctx, scoreCardID, "verified"); err != nil {
+			if _, err := s.confirms.VerifyIfPending(ctx, scoreCardID); err != nil {
 				return err
 			}
 			if s.activity != nil {

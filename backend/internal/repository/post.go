@@ -121,13 +121,13 @@ func (r *PostRepository) GetByID(ctx context.Context, id string, viewerID *strin
 }
 
 // ListByLeague returns posts for a league, newest first.
-func (r *PostRepository) ListByLeague(ctx context.Context, leagueID string, limit, offset int) ([]*model.Post, error) {
-	return r.list(ctx, "p.league_id = $1", leagueID, limit, offset)
+func (r *PostRepository) ListByLeague(ctx context.Context, leagueID, viewerID string, isMember bool, limit, offset int) ([]*model.Post, error) {
+	return r.list(ctx, "p.league_id = $1"+groupPostVisible, leagueID, limit, offset, viewerID, isMember)
 }
 
 // ListByClub returns posts for a club, newest first.
-func (r *PostRepository) ListByClub(ctx context.Context, clubID string, limit, offset int) ([]*model.Post, error) {
-	return r.list(ctx, "p.club_id = $1", clubID, limit, offset)
+func (r *PostRepository) ListByClub(ctx context.Context, clubID, viewerID string, isMember bool, limit, offset int) ([]*model.Post, error) {
+	return r.list(ctx, "p.club_id = $1"+groupPostVisible, clubID, limit, offset, viewerID, isMember)
 }
 
 // ListByUser returns personal posts by a user (no league/club), newest first.
@@ -135,7 +135,20 @@ func (r *PostRepository) ListByUser(ctx context.Context, userID string, limit, o
 	return r.list(ctx, "p.user_id = $1 AND p.league_id IS NULL AND p.club_id IS NULL", userID, limit, offset)
 }
 
-func (r *PostRepository) list(ctx context.Context, where string, arg any, limit, offset int) ([]*model.Post, error) {
+// groupPostVisible is PostService.canViewPost as a filter, so a group's post
+// list shows a viewer ($4, may be empty; $5 is their membership) exactly the
+// posts they could open one by one.
+const groupPostVisible = `
+		  AND (p.user_id = NULLIF($4, '')::uuid OR CASE p.visibility
+		      WHEN 'public' THEN TRUE
+		      WHEN 'private' THEN FALSE
+		      WHEN 'followers' THEN EXISTS (
+		          SELECT 1 FROM user_follows f
+		          WHERE f.follower_id = NULLIF($4, '')::uuid AND f.following_id = p.user_id)
+		      ELSE $5
+		  END)`
+
+func (r *PostRepository) list(ctx context.Context, where string, arg any, limit, offset int, viewer ...any) ([]*model.Post, error) {
 	query := fmt.Sprintf(`
 		SELECT p.id, p.user_id, u.display_name, u.avatar_url,
 		       p.body, p.league_id, p.club_id, p.visibility, p.hidden_at,
@@ -149,7 +162,7 @@ func (r *PostRepository) list(ctx context.Context, where string, arg any, limit,
 		LIMIT $2 OFFSET $3
 	`, where)
 
-	rows, err := r.db.Query(ctx, query, arg, limit, offset)
+	rows, err := r.db.Query(ctx, query, append([]any{arg, limit, offset}, viewer...)...)
 	if err != nil {
 		return nil, fmt.Errorf("list posts: %w", err)
 	}

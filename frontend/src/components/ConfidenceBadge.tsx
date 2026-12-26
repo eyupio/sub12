@@ -2,7 +2,7 @@ import type { ConfidenceBadge as ConfidenceBadgeType } from '../api/pelletTestin
 
 const BADGE_CONFIG = {
   single: { label: 'Single Test', color: 'bg-slate-500/20 text-slate-400 border-slate-500/30' },
-  emerging: { label: 'Emerging', color: 'bg-amber-500/20 text-amber-400 border-amber-500/30' },
+  emerging: { label: 'Emerging', color: 'bg-amber-500/20 text-amber-700 dark:text-amber-400 border-amber-500/30' },
   proven: { label: 'Well Proven', color: 'bg-green-500/20 text-green-400 border-green-500/30' },
 } as const
 

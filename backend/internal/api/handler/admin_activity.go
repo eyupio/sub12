@@ -35,7 +35,7 @@ func (h *AdminActivityHandler) Hide(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "activity not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to hide activity")
+		writeInternalError(w, err, "failed to hide activity")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -50,7 +50,7 @@ func (h *AdminActivityHandler) Unhide(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "activity not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to unhide activity")
+		writeInternalError(w, err, "failed to unhide activity")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

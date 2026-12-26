@@ -914,6 +914,7 @@ export default function ImageMeasurement({
                   )}
                 </div>
                 <input
+                  aria-label="Shot count"
                   type="number"
                   min="1"
                   step="1"

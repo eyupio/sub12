@@ -307,8 +307,9 @@ export default function Locations() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Name *</label>
+                <label htmlFor="locations-name" className="block text-sm font-medium text-secondary mb-1">Name *</label>
                 <input
+                  id="locations-name"
                   required
                   type="text"
                   value={form.name}
@@ -319,8 +320,9 @@ export default function Locations() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Address</label>
+                <label htmlFor="locations-address" className="block text-sm font-medium text-secondary mb-1">Address</label>
                 <input
+                  id="locations-address"
                   type="text"
                   value={form.address ?? ''}
                   onChange={e => setForm(f => ({ ...f, address: e.target.value }))}
@@ -358,8 +360,9 @@ export default function Locations() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-secondary mb-1">Default distance</label>
+                  <label htmlFor="locations-default-distance" className="block text-sm font-medium text-secondary mb-1">Default distance</label>
                   <input
+                    id="locations-default-distance"
                     type="number"
                     value={form.default_distance_m ?? ''}
                     onChange={e =>
@@ -373,8 +376,9 @@ export default function Locations() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-secondary mb-1">Unit</label>
+                  <label htmlFor="locations-unit" className="block text-sm font-medium text-secondary mb-1">Unit</label>
                   <select
+                    id="locations-unit"
                     value={form.default_distance_unit ?? 'meters'}
                     onChange={e => setForm(f => ({ ...f, default_distance_unit: e.target.value }))}
                     className={inputCls}
@@ -387,8 +391,9 @@ export default function Locations() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Default target preset</label>
+                <label htmlFor="locations-default-target-preset" className="block text-sm font-medium text-secondary mb-1">Default target preset</label>
                 <select
+                  id="locations-default-target-preset"
                   value={form.default_target_preset ?? ''}
                   onChange={e => setForm(f => ({ ...f, default_target_preset: e.target.value }))}
                   className={inputCls}
@@ -406,8 +411,9 @@ export default function Locations() {
               {presetIsCustom && (
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-sm font-medium text-secondary mb-1">Width (mm)</label>
+                    <label htmlFor="locations-width-mm" className="block text-sm font-medium text-secondary mb-1">Width (mm)</label>
                     <input
+                      id="locations-width-mm"
                       type="number"
                       min={1}
                       value={form.custom_target_width_mm ?? ''}
@@ -422,8 +428,9 @@ export default function Locations() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-secondary mb-1">Height (mm)</label>
+                    <label htmlFor="locations-height-mm" className="block text-sm font-medium text-secondary mb-1">Height (mm)</label>
                     <input
+                      id="locations-height-mm"
                       type="number"
                       min={1}
                       value={form.custom_target_height_mm ?? ''}
@@ -441,8 +448,9 @@ export default function Locations() {
               )}
 
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Notes</label>
+                <label htmlFor="locations-notes" className="block text-sm font-medium text-secondary mb-1">Notes</label>
                 <textarea
+                  id="locations-notes"
                   value={form.notes ?? ''}
                   onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
                   rows={2}

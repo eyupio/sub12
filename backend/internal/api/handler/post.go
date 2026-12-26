@@ -37,7 +37,7 @@ func (h *PostHandler) Create(w http.ResponseWriter, r *http.Request) {
 	post, err := h.svc.Create(r.Context(), userID, &input)
 	if err != nil {
 		if errors.Is(err, service.ErrPostBodyEmpty) || errors.Is(err, service.ErrPostBodyTooLong) ||
-			errors.Is(err, service.ErrPostInvalidVisibility) || errors.Is(err, service.ErrPostTooManyAttachments) ||
+			errors.Is(err, service.ErrPostInvalidVisibility) || errors.Is(err, service.ErrPostTwoGroups) || errors.Is(err, service.ErrPostTooManyAttachments) ||
 			errors.Is(err, service.ErrPostInvalidAttachment) || errors.Is(err, service.ErrPostAttachmentURLTooLong) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
@@ -46,7 +46,7 @@ func (h *PostHandler) Create(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusForbidden, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to create post")
+		writeInternalError(w, err, "failed to create post")
 		return
 	}
 
@@ -69,7 +69,7 @@ func (h *PostHandler) Get(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "post not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to get post")
+		writeInternalError(w, err, "failed to get post")
 		return
 	}
 
@@ -104,7 +104,7 @@ func (h *PostHandler) Update(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "post not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to update post")
+		writeInternalError(w, err, "failed to update post")
 		return
 	}
 
@@ -126,7 +126,7 @@ func (h *PostHandler) Delete(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "post not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to delete post")
+		writeInternalError(w, err, "failed to delete post")
 		return
 	}
 
@@ -153,7 +153,7 @@ func (h *PostHandler) Share(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusForbidden, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to share")
+		writeInternalError(w, err, "failed to share")
 		return
 	}
 
@@ -172,7 +172,7 @@ func (h *PostHandler) ListByLeague(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to list posts")
+		writeInternalError(w, err, "failed to list posts")
 		return
 	}
 
@@ -191,7 +191,7 @@ func (h *PostHandler) ListByClub(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to list posts")
+		writeInternalError(w, err, "failed to list posts")
 		return
 	}
 
@@ -230,7 +230,7 @@ func (h *PostHandler) Flag(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "post not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to flag post")
+		writeInternalError(w, err, "failed to flag post")
 		return
 	}
 
@@ -256,7 +256,7 @@ func (h *PostHandler) Unflag(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "post not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to unflag post")
+		writeInternalError(w, err, "failed to unflag post")
 		return
 	}
 

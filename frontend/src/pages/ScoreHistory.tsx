@@ -437,7 +437,7 @@ export default function ScoreHistory() {
           </div>
           <label className="scores-select">
             <BarChart3 size={13} />
-            <select value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)}>
+            <select aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)}>
               <option value="any">Any status</option>
               <option value="verified">Verified</option>
               <option value="pending">Pending</option>
@@ -446,7 +446,7 @@ export default function ScoreHistory() {
             <ChevronDown size={13} />
           </label>
           <label className="scores-select">
-            <select value={sort} onChange={(e) => setSort(e.target.value as SortMode)}>
+            <select aria-label="Sort cards by" value={sort} onChange={(e) => setSort(e.target.value as SortMode)}>
               <option value="newest">Newest</option>
               <option value="highest">Highest score</option>
               <option value="x">Most X</option>

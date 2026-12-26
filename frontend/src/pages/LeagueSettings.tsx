@@ -424,18 +424,18 @@ function RulesSection({ leagueId, config, canManage }: { leagueId: string; confi
       </div>
 
       <div className="space-y-1.5">
-        <label className={labelCls}>Max Submissions</label>
-        <input type="number" min={1} value={maxSubs} onChange={e => setMaxSubs(Number(e.target.value))} disabled={!canManage} className={inputCls} />
+        <label htmlFor="league-settings-max-submissions" className={labelCls}>Max Submissions</label>
+        <input id="league-settings-max-submissions" type="number" min={1} value={maxSubs} onChange={e => setMaxSubs(Number(e.target.value))} disabled={!canManage} className={inputCls} />
       </div>
 
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5">
-          <label className={labelCls}>Competition Start</label>
-          <input type="date" value={startsOn} onChange={e => setStartsOn(e.target.value)} disabled={!canManage} className={inputCls} />
+          <label htmlFor="league-settings-competition-start" className={labelCls}>Competition Start</label>
+          <input id="league-settings-competition-start" type="date" value={startsOn} onChange={e => setStartsOn(e.target.value)} disabled={!canManage} className={inputCls} />
         </div>
         <div className="space-y-1.5">
-          <label className={labelCls}>Competition End</label>
-          <input type="date" value={endsOn} onChange={e => setEndsOn(e.target.value)} disabled={!canManage} className={inputCls} />
+          <label htmlFor="league-settings-competition-end" className={labelCls}>Competition End</label>
+          <input id="league-settings-competition-end" type="date" value={endsOn} onChange={e => setEndsOn(e.target.value)} disabled={!canManage} className={inputCls} />
         </div>
       </div>
 
@@ -454,8 +454,9 @@ function RulesSection({ leagueId, config, canManage }: { leagueId: string; confi
 
       {requireVerification && (
         <div className="space-y-1.5 pl-7">
-          <label className={labelCls}>Confirmations Required</label>
+          <label htmlFor="league-settings-confirmations-required" className={labelCls}>Confirmations Required</label>
           <input
+            id="league-settings-confirmations-required"
             type="number"
             min={1}
             value={confirmations}
@@ -908,6 +909,7 @@ function RoundList({ leagueId, seasonId, canManage }: { leagueId: string; season
             value={name}
             onChange={e => setName(e.target.value)}
             placeholder="Round name"
+            aria-label="Round name"
             className={inputCls}
             autoFocus
           />
@@ -1205,6 +1207,7 @@ function SeasonsSection({ leagueId, canManage }: { leagueId: string; canManage: 
             value={name}
             onChange={e => setName(e.target.value)}
             placeholder="Season name (e.g. Winter 2026)"
+            aria-label="Season name"
             className={inputCls}
             autoFocus
           />
@@ -1531,7 +1534,7 @@ export default function LeagueSettings() {
     <div className="p-4 lg:p-8 space-y-4 lg:space-y-6 max-w-lg lg:max-w-3xl mx-auto pb-24">
       {/* Header */}
       <div className="flex items-center gap-3">
-        <Link to="/leagues/$id" params={{ id }} className="text-muted hover:text-secondary transition-colors">
+        <Link to="/leagues/$id" params={{ id }} aria-label="Back to league" className="text-muted hover:text-secondary transition-colors">
           <ChevronLeft size={20} />
         </Link>
         <h1 className="t-page-title">Settings</h1>

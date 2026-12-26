@@ -193,6 +193,7 @@ export default function AdminUserDetail() {
         <h2 className="t-section-title">Role</h2>
         <div className="flex items-center gap-3">
           <select
+            aria-label="Role"
             value={selectedRole}
             onChange={e => setSelectedRole(e.target.value as 'user' | 'admin')}
             disabled={isSelf}

@@ -16,15 +16,15 @@ import { SERIES_COMMUNITY, SERIES_YOU } from '../components/GearCharts'
 
 const PAGE_SIZE = 25
 
-const AXIS_TICK = { fontSize: 10, fill: 'var(--color-text-muted, #888)' }
-const GRID_STROKE = 'var(--color-border-subtle, #333)'
+const AXIS_TICK = { fontSize: 10, fill: 'var(--text-muted)' }
+const GRID_STROKE = 'var(--border-subtle)'
 const TOOLTIP_STYLE = {
-  background: 'var(--color-bg-surface, #1a1a1a)',
-  border: '1px solid var(--color-border-subtle, #333)',
+  background: 'var(--surface)',
+  border: '1px solid var(--border-subtle)',
   borderRadius: 6,
   fontSize: 11,
 }
-const TOOLTIP_LABEL = { color: 'var(--color-text-muted, #888)' }
+const TOOLTIP_LABEL = { color: 'var(--text-muted)' }
 
 const num = (v: number | undefined, digits = 0) => v == null ? '—' : v.toFixed(digits)
 const mm = (v: number | undefined) => v == null ? '—' : `${v.toFixed(2)}mm`
@@ -341,7 +341,7 @@ export default function AdminGearStats() {
                   <Legend
                     wrapperStyle={{ fontSize: 10, paddingTop: 4 }}
                     formatter={(value) => (
-                      <span style={{ color: 'var(--color-text-muted, #888)' }}>{value === 'rifles' ? 'Rifles' : 'Pellets'}</span>
+                      <span style={{ color: 'var(--text-muted)' }}>{value === 'rifles' ? 'Rifles' : 'Pellets'}</span>
                     )}
                   />
                   <Bar dataKey="rifles" name="rifles" fill={SERIES_YOU} radius={[4, 4, 0, 0]} maxBarSize={22} />
@@ -351,7 +351,7 @@ export default function AdminGearStats() {
             </div>
           </Panel>
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Panel title="Rifle makes" icon={Package} hint="by items registered">
               <SliceChart slices={stats.rifle_make_split} unitLabel="rifles" />
             </Panel>
@@ -410,6 +410,7 @@ export default function AdminGearStats() {
             onSubmit={e => { e.preventDefault(); setSearch(query); resetPaging() }}
           >
             <input
+              aria-label={kind === 'pellet' ? 'Search pellets' : 'Search rifles'}
               value={query}
               onChange={e => setQuery(e.target.value)}
               placeholder={kind === 'pellet' ? 'Search brand or model…' : 'Search make or model…'}

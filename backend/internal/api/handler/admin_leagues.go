@@ -25,7 +25,7 @@ func NewAdminLeagues(svc *service.LeagueService, simulation *service.SimulationS
 func (h *AdminLeaguesHandler) List(w http.ResponseWriter, r *http.Request) {
 	leagues, err := h.svc.AdminListLeagues(r.Context())
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list leagues")
+		writeInternalError(w, err, "failed to list leagues")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": leagues})
@@ -40,7 +40,7 @@ func (h *AdminLeaguesHandler) Get(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "league not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to get league")
+		writeInternalError(w, err, "failed to get league")
 		return
 	}
 	writeJSON(w, http.StatusOK, league)
@@ -64,7 +64,7 @@ func (h *AdminLeaguesHandler) Update(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, service.ErrInvalidLeague):
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to update league")
+			writeInternalError(w, err, "failed to update league")
 		}
 		return
 	}
@@ -79,7 +79,7 @@ func (h *AdminLeaguesHandler) Delete(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "league not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to delete league")
+		writeInternalError(w, err, "failed to delete league")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -90,7 +90,7 @@ func (h *AdminLeaguesHandler) ListMembers(w http.ResponseWriter, r *http.Request
 	id := chi.URLParam(r, "id")
 	members, err := h.svc.ListMembers(r.Context(), id)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list members")
+		writeInternalError(w, err, "failed to list members")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": members})
@@ -101,7 +101,7 @@ func (h *AdminLeaguesHandler) RemoveMember(w http.ResponseWriter, r *http.Reques
 	leagueID := chi.URLParam(r, "id")
 	userID := chi.URLParam(r, "userId")
 	if err := h.svc.AdminRemoveMember(r.Context(), leagueID, userID); err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to remove member")
+		writeInternalError(w, err, "failed to remove member")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -137,7 +137,7 @@ func (h *AdminLeaguesHandler) AddMember(w http.ResponseWriter, r *http.Request) 
 		case errors.Is(err, service.ErrLeagueNotFound):
 			writeError(w, http.StatusNotFound, "league not found")
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to add member")
+			writeInternalError(w, err, "failed to add member")
 		}
 		return
 	}

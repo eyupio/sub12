@@ -321,6 +321,7 @@ export default function Drafts() {
             <div className="relative lg:w-72">
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none" />
               <input
+                aria-label="Search drafts by rifle or pellet"
                 type="search"
                 value={query}
                 onChange={e => setQuery(e.target.value)}
@@ -427,7 +428,7 @@ function DraftCard({
 
       <Link to={row.href} className="flex-1 min-w-0 flex flex-col justify-center gap-1">
         <div className="flex flex-wrap items-center gap-1.5 text-[10px] tracking-widest uppercase">
-          <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
+          <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30">
             Draft
           </span>
           <span className="text-muted">{row.kind === 'pellet' ? 'Pellet test' : 'Score card'}</span>

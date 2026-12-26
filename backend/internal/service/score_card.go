@@ -13,8 +13,9 @@ import (
 
 var (
 	ErrInvalidCard     = errors.New("invalid score card")
-	ErrMaxSubmissions  = errors.New("maximum submissions per round reached")
-	ErrEditsLocked     = errors.New("score card is locked by league policy")
+	ErrMaxSubmissions  = errors.New("this round is full")
+	ErrEditsLocked     = errors.New("this score card is locked: it has been ruled on, or its event is over")
+	ErrRoundClosed     = errors.New("this league has no round open right now")
 	ErrNotLeagueMember = errors.New("league membership required")
 )
 
@@ -49,6 +50,7 @@ type LeagueConfigRepo interface {
 	IsMember(ctx context.Context, leagueID, userID string) (bool, error)
 	ListAdminIDs(ctx context.Context, leagueID string) ([]string, error)
 	RecordOwnerReopen(ctx context.Context, scoreCardID, userID string) error
+	RoundAcceptsCards(ctx context.Context, roundID string) (bool, error)
 }
 
 // ClubMembershipRepo answers whether a user belongs to a club, so a card can
@@ -389,6 +391,9 @@ func (s *ScoreCardService) Create(ctx context.Context, userID string, input *mod
 		return nil, err
 	}
 
+	if err := s.requireClubMember(ctx, input.ClubID, userID); err != nil {
+		return nil, err
+	}
 	ev, err := s.resolveEventContext(ctx, userID, input.LeagueRoundID, input.EventParticipantID)
 	if err != nil {
 		return nil, err
@@ -410,17 +415,12 @@ func (s *ScoreCardService) Create(ctx context.Context, userID string, input *mod
 	// Enforce max_submissions_per_round when submitting to a league round
 	var maxSubmissions int
 	if input.LeagueRoundID != nil && *input.LeagueRoundID != "" && s.leagueRepo != nil {
-		// Verify the user is a member of this league
-		lid, err := s.leagueRepo.GetLeagueIDByRoundID(ctx, *input.LeagueRoundID)
+		lid, err := s.requireRoundMember(ctx, *input.LeagueRoundID, userID)
 		if err != nil {
-			return nil, fmt.Errorf("resolve league for round: %w", err)
+			return nil, err
 		}
-		isMember, err := s.leagueRepo.IsMember(ctx, lid, userID)
-		if err != nil {
-			return nil, fmt.Errorf("check league membership: %w", err)
-		}
-		if !isMember {
-			return nil, ErrNotLeagueMember
+		if err := s.requireRoundOpen(ctx, *input.LeagueRoundID); err != nil {
+			return nil, err
 		}
 
 		cfg, err := s.leagueRepo.GetConfigByRoundID(ctx, *input.LeagueRoundID)
@@ -626,10 +626,14 @@ func (s *ScoreCardService) GetDraftCount(ctx context.Context, userID string) (in
 
 // QuickCreate persists a quick-capture draft with minimal data. The normal
 // league enforcement (max submissions, image required) is intentionally
-// skipped — those rules apply when the user graduates the draft. Activity
+// skipped — those rules apply when the user graduates the draft. Membership is
+// not one of them: a draft only names groups its owner is in. Activity
 // feed ingestion is also skipped; drafts are private-to-owner until refined.
 func (s *ScoreCardService) QuickCreate(ctx context.Context, userID string, input *model.QuickCreateScoreCardInput) (*model.ScoreCard, error) {
 	if err := validateCardText(input.Notes, input.Location); err != nil {
+		return nil, err
+	}
+	if err := s.requireClubMember(ctx, input.ClubID, userID); err != nil {
 		return nil, err
 	}
 	ev, err := s.resolveEventContext(ctx, userID, input.LeagueRoundID, input.EventParticipantID)
@@ -644,14 +648,16 @@ func (s *ScoreCardService) QuickCreate(ctx context.Context, userID string, input
 			return nil, fmt.Errorf("%w: this participant already has a submitted card", ErrInvalidCard)
 		}
 	}
-	// Auto-populate club_id from the league if a league round was chosen so
-	// refinement lands in the same club context later.
 	if input.LeagueRoundID != nil && *input.LeagueRoundID != "" && s.leagueRepo != nil {
+		lid, err := s.requireRoundMember(ctx, *input.LeagueRoundID, userID)
+		if err != nil {
+			return nil, err
+		}
+		// Auto-populate club_id from the league so refinement lands in the same
+		// club context later.
 		if input.ClubID == nil || *input.ClubID == "" {
-			if lid, err := s.leagueRepo.GetLeagueIDByRoundID(ctx, *input.LeagueRoundID); err == nil {
-				if league, err := s.leagueRepo.GetByID(ctx, lid); err == nil && league.ClubID != nil {
-					input.ClubID = league.ClubID
-				}
+			if league, err := s.leagueRepo.GetByID(ctx, lid); err == nil && league.ClubID != nil {
+				input.ClubID = league.ClubID
 			}
 		}
 	}
@@ -677,6 +683,12 @@ func (s *ScoreCardService) Graduate(ctx context.Context, id, userID string) (*mo
 	// Enforce league rules at graduation (not at quick-capture).
 	var maxSubmissions int
 	if card.LeagueRoundID != nil && *card.LeagueRoundID != "" && s.leagueRepo != nil {
+		if _, err := s.requireRoundMember(ctx, *card.LeagueRoundID, userID); err != nil {
+			return nil, err
+		}
+		if err := s.requireRoundOpen(ctx, *card.LeagueRoundID); err != nil {
+			return nil, err
+		}
 		cfg, cfgErr := s.leagueRepo.GetConfigByRoundID(ctx, *card.LeagueRoundID)
 		if cfgErr != nil && !errors.Is(cfgErr, repository.ErrNotFound) {
 			return nil, fmt.Errorf("check league config: %w", cfgErr)
@@ -811,19 +823,19 @@ func (s *ScoreCardService) Update(ctx context.Context, id, userID string, input 
 	if err := resolveEventDetach(card, input); err != nil {
 		return nil, err
 	}
-	// Editing a rejected league card is the shooter's recourse, but it must
+	// Editing a rejected league or event card is the shooter's recourse, but it must
 	// leave a trace: the silent rejected → pending flip the update performs is
 	// recorded as an owner reopen in the audit trail. A card on its way out of
-	// the league is not reopened — it stops being a league card entirely.
-	wasRejectedLeagueCard := card.Verification == "rejected" &&
-		card.LeagueRoundID != nil && *card.LeagueRoundID != "" && s.leagueRepo != nil &&
-		input.LeagueRoundID == nil
+	// the league or event is not reopened — it stops being its card entirely.
+	inLeague := card.LeagueRoundID != nil && *card.LeagueRoundID != "" && input.LeagueRoundID == nil
+	inEvent := card.EventParticipantID != nil && *card.EventParticipantID != "" && input.EventParticipantID == nil
+	reopened := card.Verification == "rejected" && s.leagueRepo != nil && (inLeague || inEvent)
 
 	updated, err := s.cards.Update(ctx, id, userID, input, totalScore, xCount)
 	if err != nil {
 		return nil, err
 	}
-	if wasRejectedLeagueCard {
+	if reopened {
 		if reopenErr := s.leagueRepo.RecordOwnerReopen(ctx, id, userID); reopenErr != nil {
 			s.log.Warn().Err(reopenErr).Str("score_card_id", id).Msg("score_card: record owner reopen failed")
 		}
@@ -927,10 +939,45 @@ func (s *ScoreCardService) resolveClubChange(ctx context.Context, userID string,
 		input.ClubID = nil
 		return nil
 	}
-	if *input.ClubID == "" || s.clubs == nil {
+	return s.requireClubMember(ctx, input.ClubID, userID)
+}
+
+// requireRoundMember resolves the round's league and refuses users who are not
+// in it. Every path that ties a card to a round goes through here.
+func (s *ScoreCardService) requireRoundMember(ctx context.Context, roundID, userID string) (leagueID string, err error) {
+	leagueID, err = s.leagueRepo.GetLeagueIDByRoundID(ctx, roundID)
+	if err != nil {
+		return "", fmt.Errorf("resolve league for round: %w", err)
+	}
+	isMember, err := s.leagueRepo.IsMember(ctx, leagueID, userID)
+	if err != nil {
+		return "", fmt.Errorf("check league membership: %w", err)
+	}
+	if !isMember {
+		return "", ErrNotLeagueMember
+	}
+	return leagueID, nil
+}
+
+// requireRoundOpen refuses a finished card whose round is outside its window or
+// in an archived season. Drafts skip it until they graduate.
+func (s *ScoreCardService) requireRoundOpen(ctx context.Context, roundID string) error {
+	open, err := s.leagueRepo.RoundAcceptsCards(ctx, roundID)
+	if err != nil {
+		return err
+	}
+	if !open {
+		return ErrRoundClosed
+	}
+	return nil
+}
+
+// requireClubMember refuses a club the user is not in; no club is always fine.
+func (s *ScoreCardService) requireClubMember(ctx context.Context, clubID *string, userID string) error {
+	if clubID == nil || *clubID == "" || s.clubs == nil {
 		return nil
 	}
-	isMember, err := s.clubs.IsMember(ctx, *input.ClubID, userID)
+	isMember, err := s.clubs.IsMember(ctx, *clubID, userID)
 	if err != nil {
 		return fmt.Errorf("check club membership: %w", err)
 	}
@@ -966,20 +1013,28 @@ func (s *ScoreCardService) checkMaxSubmissionsPerRound(ctx context.Context, user
 }
 
 // ensureNotLockedCard returns ErrEditsLocked when the card is verified or
-// rejected and its league or event has lock_edits_after_verification enabled.
+// rejected and its league or event has lock_edits_after_verification enabled,
+// and for any finished card of an event that is over: its results are final.
 // Rejected cards are covered so a shooter cannot quietly delete (or rewrite)
 // a card an admin has ruled on while the league locks decided cards. It
 // silently allows the action for personal cards, pending cards, or when the
 // league / event config is unavailable.
 func (s *ScoreCardService) ensureNotLockedCard(ctx context.Context, card *model.ScoreCard) error {
-	if card.Verification != "verified" && card.Verification != "rejected" {
-		return nil
-	}
+	decided := card.Verification == "verified" || card.Verification == "rejected"
 	if card.EventParticipantID != nil && *card.EventParticipantID != "" && s.events != nil {
 		ev, _, err := s.events.LookupParticipantWithEvent(ctx, *card.EventParticipantID)
-		if err == nil && ev != nil && ev.LockEditsAfterVerification {
+		if errors.Is(err, ErrEventNotFound) {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("check event lock: %w", err)
+		}
+		if eventLocksCard(ev, card.IsDraft, decided) {
 			return ErrEditsLocked
 		}
+		return nil
+	}
+	if !decided {
 		return nil
 	}
 	if card.LeagueRoundID == nil || *card.LeagueRoundID == "" {
@@ -999,6 +1054,11 @@ func (s *ScoreCardService) ensureNotLockedCard(ctx context.Context, card *model.
 		return ErrEditsLocked
 	}
 	return nil
+}
+
+func eventLocksCard(ev *model.Event, isDraft, decided bool) bool {
+	over := ev.State == model.EventStateComplete || ev.State == model.EventStateArchived
+	return (over && !isDraft) || (decided && ev.LockEditsAfterVerification)
 }
 
 // applyLeagueAutoVerify flips a pending league card straight to 'verified'
@@ -1063,16 +1123,13 @@ func (s *ScoreCardService) SubmitToLeague(ctx context.Context, cardID, userID, r
 	}
 
 	if s.leagueRepo != nil {
-		lid, err := s.leagueRepo.GetLeagueIDByRoundID(ctx, roundID)
-		if err != nil {
-			return nil, fmt.Errorf("resolve league for round: %w", err)
+		if _, err := s.requireRoundMember(ctx, roundID, userID); err != nil {
+			return nil, err
 		}
-		isMember, err := s.leagueRepo.IsMember(ctx, lid, userID)
-		if err != nil {
-			return nil, fmt.Errorf("check league membership: %w", err)
-		}
-		if !isMember {
-			return nil, ErrNotLeagueMember
+		if !card.IsDraft {
+			if err := s.requireRoundOpen(ctx, roundID); err != nil {
+				return nil, err
+			}
 		}
 
 		cfg, cfgErr := s.leagueRepo.GetConfigByRoundID(ctx, roundID)
@@ -1080,8 +1137,8 @@ func (s *ScoreCardService) SubmitToLeague(ctx context.Context, cardID, userID, r
 			return nil, fmt.Errorf("check league config: %w", cfgErr)
 		}
 		// A draft is checked at graduation, not here: the cap counts only
-		// graduated cards, and refusing to park a draft in a full round is
-		// exactly the dead end the refine flow exists to avoid.
+		// graduated cards, and refusing to park a draft in a full (or closed)
+		// round is exactly the dead end the refine flow exists to avoid.
 		if cfg != nil && !card.IsDraft {
 			if _, err := s.checkMaxSubmissionsPerRound(ctx, userID, roundID, cfg, false); err != nil {
 				return nil, err

@@ -39,7 +39,7 @@ func (h *PelletTestHandler) Create(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to create pellet test")
+		writeInternalError(w, err, "failed to create pellet test")
 		return
 	}
 	writeJSON(w, http.StatusCreated, session)
@@ -59,7 +59,7 @@ func (h *PelletTestHandler) List(w http.ResponseWriter, r *http.Request) {
 
 	sessions, err := h.svc.List(r.Context(), userID, limit, offset, scope)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list pellet tests")
+		writeInternalError(w, err, "failed to list pellet tests")
 		return
 	}
 	if sessions == nil {
@@ -86,7 +86,7 @@ func (h *PelletTestHandler) QuickCreate(w http.ResponseWriter, r *http.Request) 
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to save draft")
+		writeInternalError(w, err, "failed to save draft")
 		return
 	}
 	writeJSON(w, http.StatusCreated, session)
@@ -106,7 +106,7 @@ func (h *PelletTestHandler) Graduate(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "pellet test not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to graduate draft")
+		writeInternalError(w, err, "failed to graduate draft")
 		return
 	}
 	writeJSON(w, http.StatusOK, session)
@@ -121,7 +121,7 @@ func (h *PelletTestHandler) DraftCount(w http.ResponseWriter, r *http.Request) {
 	}
 	count, err := h.svc.GetDraftCount(r.Context(), userID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to count drafts")
+		writeInternalError(w, err, "failed to count drafts")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]int{"count": count})
@@ -137,7 +137,7 @@ func (h *PelletTestHandler) Get(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "pellet test not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to get pellet test")
+		writeInternalError(w, err, "failed to get pellet test")
 		return
 	}
 	writeJSON(w, http.StatusOK, session)
@@ -166,7 +166,7 @@ func (h *PelletTestHandler) Update(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to update pellet test")
+		writeInternalError(w, err, "failed to update pellet test")
 		return
 	}
 	writeJSON(w, http.StatusOK, session)
@@ -185,7 +185,7 @@ func (h *PelletTestHandler) Delete(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "pellet test not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to delete pellet test")
+		writeInternalError(w, err, "failed to delete pellet test")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -216,7 +216,7 @@ func (h *PelletTestHandler) CreateGroup(w http.ResponseWriter, r *http.Request) 
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to create group")
+		writeInternalError(w, err, "failed to create group")
 		return
 	}
 	writeJSON(w, http.StatusCreated, group)
@@ -246,7 +246,7 @@ func (h *PelletTestHandler) UpdateGroup(w http.ResponseWriter, r *http.Request) 
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to update group")
+		writeInternalError(w, err, "failed to update group")
 		return
 	}
 	writeJSON(w, http.StatusOK, group)
@@ -266,7 +266,7 @@ func (h *PelletTestHandler) DeleteGroup(w http.ResponseWriter, r *http.Request) 
 			writeError(w, http.StatusNotFound, "group not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to delete group")
+		writeInternalError(w, err, "failed to delete group")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -297,14 +297,14 @@ func (h *PelletTestHandler) UploadImage(w http.ResponseWriter, r *http.Request) 
 			writeError(w, http.StatusBadRequest, "unsupported image type (use JPEG, PNG, or WebP)")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to read image")
+		writeInternalError(w, err, "failed to read image")
 		return
 	}
 
 	// Store the image blob
 	img, err := h.images.Create(r.Context(), userID, data, contentType)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to store image")
+		writeInternalError(w, err, "failed to store image")
 		return
 	}
 
@@ -328,7 +328,7 @@ func (h *PelletTestHandler) UploadImage(w http.ResponseWriter, r *http.Request) 
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to link image")
+		writeInternalError(w, err, "failed to link image")
 		return
 	}
 	writeJSON(w, http.StatusCreated, ptImg)
@@ -348,7 +348,7 @@ func (h *PelletTestHandler) DeleteImage(w http.ResponseWriter, r *http.Request) 
 			writeError(w, http.StatusNotFound, "image not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to delete image")
+		writeInternalError(w, err, "failed to delete image")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -375,7 +375,7 @@ func (h *PelletTestHandler) Leaderboard(w http.ResponseWriter, r *http.Request) 
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to get leaderboard")
+		writeInternalError(w, err, "failed to get leaderboard")
 		return
 	}
 	if entries == nil {
@@ -393,7 +393,7 @@ func (h *PelletTestHandler) Stats(w http.ResponseWriter, r *http.Request) {
 	}
 	stats, err := h.svc.GetStats(r.Context(), userID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to get stats")
+		writeInternalError(w, err, "failed to get stats")
 		return
 	}
 	writeJSON(w, http.StatusOK, stats)
@@ -427,7 +427,7 @@ func (h *PelletTestHandler) CreateMeasurement(w http.ResponseWriter, r *http.Req
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to create measurement")
+		writeInternalError(w, err, "failed to create measurement")
 		return
 	}
 	writeJSON(w, http.StatusCreated, m)
@@ -449,7 +449,7 @@ func (h *PelletTestHandler) GetMeasurements(w http.ResponseWriter, r *http.Reque
 			writeError(w, http.StatusNotFound, "session not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to get measurements")
+		writeInternalError(w, err, "failed to get measurements")
 		return
 	}
 	if measurements == nil {
@@ -484,7 +484,7 @@ func (h *PelletTestHandler) UpdateMeasurement(w http.ResponseWriter, r *http.Req
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to update measurement")
+		writeInternalError(w, err, "failed to update measurement")
 		return
 	}
 	writeJSON(w, http.StatusOK, m)
@@ -505,7 +505,7 @@ func (h *PelletTestHandler) DeleteMeasurement(w http.ResponseWriter, r *http.Req
 			writeError(w, http.StatusNotFound, "measurement not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to delete measurement")
+		writeInternalError(w, err, "failed to delete measurement")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -539,7 +539,7 @@ func (h *PelletTestHandler) Compare(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to get comparison")
+		writeInternalError(w, err, "failed to get comparison")
 		return
 	}
 	writeJSON(w, http.StatusOK, data)
@@ -560,7 +560,7 @@ func (h *PelletTestHandler) Timeline(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to get timeline")
+		writeInternalError(w, err, "failed to get timeline")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": points})
@@ -594,7 +594,7 @@ func (h *PelletTestHandler) CreateDetections(w http.ResponseWriter, r *http.Requ
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to create detections")
+		writeInternalError(w, err, "failed to create detections")
 		return
 	}
 	writeJSON(w, http.StatusCreated, map[string]any{"items": detections})
@@ -622,7 +622,7 @@ func (h *PelletTestHandler) ReplaceDetections(w http.ResponseWriter, r *http.Req
 			writeError(w, http.StatusNotFound, "session or measurement not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to replace detections")
+		writeInternalError(w, err, "failed to replace detections")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": detections})
@@ -643,7 +643,7 @@ func (h *PelletTestHandler) GetSessionScoring(w http.ResponseWriter, r *http.Req
 			writeError(w, http.StatusNotFound, "session not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to load session scoring")
+		writeInternalError(w, err, "failed to load session scoring")
 		return
 	}
 	writeJSON(w, http.StatusOK, scoring)
@@ -665,7 +665,7 @@ func (h *PelletTestHandler) ListDetections(w http.ResponseWriter, r *http.Reques
 			writeError(w, http.StatusNotFound, "session not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to list detections")
+		writeInternalError(w, err, "failed to list detections")
 		return
 	}
 	if detections == nil {
@@ -696,7 +696,7 @@ func (h *PelletTestHandler) UpdateDetection(w http.ResponseWriter, r *http.Reque
 			writeError(w, http.StatusNotFound, "detection not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to update detection")
+		writeInternalError(w, err, "failed to update detection")
 		return
 	}
 	writeJSON(w, http.StatusOK, d)
@@ -717,7 +717,7 @@ func (h *PelletTestHandler) DeleteDetection(w http.ResponseWriter, r *http.Reque
 			writeError(w, http.StatusNotFound, "detection not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to delete detection")
+		writeInternalError(w, err, "failed to delete detection")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -747,7 +747,7 @@ func (h *PelletTestHandler) UploadAnnotatedImage(w http.ResponseWriter, r *http.
 
 	img, err := h.images.Create(r.Context(), userID, data, contentType)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to store image")
+		writeInternalError(w, err, "failed to store image")
 		return
 	}
 
@@ -756,7 +756,7 @@ func (h *PelletTestHandler) UploadAnnotatedImage(w http.ResponseWriter, r *http.
 			writeError(w, http.StatusNotFound, "session not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to link annotated image")
+		writeInternalError(w, err, "failed to link annotated image")
 		return
 	}
 	writeJSON(w, http.StatusCreated, map[string]string{"annotated_image_id": img.ID, "image_url": "/api/v1/images/" + img.ID})
@@ -785,7 +785,7 @@ func (h *PelletTestHandler) ConfidenceBadge(w http.ResponseWriter, r *http.Reque
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to get confidence badge")
+		writeInternalError(w, err, "failed to get confidence badge")
 		return
 	}
 	writeJSON(w, http.StatusOK, badge)
@@ -807,7 +807,7 @@ func (h *PelletTestHandler) BatchReport(w http.ResponseWriter, r *http.Request) 
 
 	entries, err := h.svc.GetBatchReport(r.Context(), userID, pelletID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to get batch report")
+		writeInternalError(w, err, "failed to get batch report")
 		return
 	}
 	if entries == nil {
@@ -833,7 +833,7 @@ func (h *PelletTestHandler) Export(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "pellet test not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to export")
+		writeInternalError(w, err, "failed to export")
 		return
 	}
 	writeJSON(w, http.StatusOK, export)
@@ -847,7 +847,7 @@ func (h *PelletTestHandler) PublicLeaderboard(w http.ResponseWriter, r *http.Req
 
 	entries, err := h.svc.GetPublicLeaderboard(r.Context(), limit, offset)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to get public leaderboard")
+		writeInternalError(w, err, "failed to get public leaderboard")
 		return
 	}
 	if entries == nil {
@@ -871,7 +871,7 @@ func (h *PelletTestHandler) ComboAnalytics(w http.ResponseWriter, r *http.Reques
 
 	combos, err := h.svc.GetComboAnalytics(r.Context(), userID, rifleID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to fetch combo analytics")
+		writeInternalError(w, err, "failed to fetch combo analytics")
 		return
 	}
 

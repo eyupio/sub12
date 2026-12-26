@@ -69,8 +69,8 @@ export default function PelletComparison() {
       {/* Selectors */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
         <div>
-          <label className="block t-section-title mb-1">Rifle</label>
-          <select value={rifleId} onChange={e => setRifleId(e.target.value)} className={selectCls}>
+          <label htmlFor="pellet-comparison-rifle" className="block t-section-title mb-1">Rifle</label>
+          <select id="pellet-comparison-rifle" value={rifleId} onChange={e => setRifleId(e.target.value)} className={selectCls}>
             <option value="">Select rifle…</option>
             {rifles.map(r => (
               <option key={r.id} value={r.id}>{r.make} {r.model}</option>
@@ -78,8 +78,8 @@ export default function PelletComparison() {
           </select>
         </div>
         <div>
-          <label className="block t-section-title mb-1">Pellet A</label>
-          <select value={pelletA} onChange={e => setPelletA(e.target.value)} className={selectCls}>
+          <label htmlFor="pellet-comparison-pellet-a" className="block t-section-title mb-1">Pellet A</label>
+          <select id="pellet-comparison-pellet-a" value={pelletA} onChange={e => setPelletA(e.target.value)} className={selectCls}>
             <option value="">Select pellet…</option>
             {pellets.filter(p => p.id !== pelletB).map(p => (
               <option key={p.id} value={p.id}>{p.brand} {p.model}</option>
@@ -87,8 +87,8 @@ export default function PelletComparison() {
           </select>
         </div>
         <div>
-          <label className="block t-section-title mb-1">Pellet B</label>
-          <select value={pelletB} onChange={e => setPelletB(e.target.value)} className={selectCls}>
+          <label htmlFor="pellet-comparison-pellet-b" className="block t-section-title mb-1">Pellet B</label>
+          <select id="pellet-comparison-pellet-b" value={pelletB} onChange={e => setPelletB(e.target.value)} className={selectCls}>
             <option value="">Select pellet…</option>
             {pellets.filter(p => p.id !== pelletA).map(p => (
               <option key={p.id} value={p.id}>{p.brand} {p.model}</option>

@@ -70,9 +70,9 @@ export function MentionPopover({ query, onSelect, onClose }: MentionPopoverProps
           aria-selected={idx === highlight}
           onClick={() => onSelect(u)}
           onMouseEnter={() => setHighlight(idx)}
-          className={`w-full flex items-center gap-2 px-3 py-2 text-left text-sm transition ${idx === highlight ? 'bg-[var(--hover-bg,rgba(0,0,0,0.06))]' : ''}`}
+          className={`w-full flex items-center gap-2 px-3 py-2 text-left text-sm transition ${idx === highlight ? 'bg-[var(--surface-active)]' : ''}`}
         >
-          <div className="w-7 h-7 rounded-full bg-[var(--muted-bg,rgba(0,0,0,0.05))] overflow-hidden flex items-center justify-center shrink-0">
+          <div className="w-7 h-7 rounded-full bg-[var(--surface-active)] overflow-hidden flex items-center justify-center shrink-0">
             <img
               src={u.avatar_url || identiconDataUri(u.id || u.display_name || '')}
               alt=""

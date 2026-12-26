@@ -59,7 +59,7 @@ func (h *SiteSettingsHandler) CompleteSetup(w http.ResponseWriter, r *http.Reque
 		case errors.Is(err, model.ErrInvalidSiteSettings):
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 		default:
-			writeError(w, http.StatusInternalServerError, "setup failed")
+			writeInternalError(w, err, "setup failed")
 		}
 		return
 	}
@@ -79,7 +79,8 @@ func (h *SiteSettingsHandler) RestoreSetup(w http.ResponseWriter, r *http.Reques
 		writeError(w, http.StatusConflict, "this deployment has already been set up — sign in instead")
 		return
 	}
-	extendBackupRestoreDeadlines(w, true)
+	ctx, cancel := beginBackupWork(w, r, true)
+	defer cancel()
 	r.Body = http.MaxBytesReader(w, r.Body, backupRestoreMaxRequestBytes)
 	if err := r.ParseMultipartForm(64 << 20); err != nil {
 		var maxBytesErr *http.MaxBytesError
@@ -103,14 +104,14 @@ func (h *SiteSettingsHandler) RestoreSetup(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	if err := h.svc.RestoreSetup(r.Context(), file, r.FormValue("passphrase")); err != nil {
+	if err := h.svc.RestoreSetup(ctx, file, r.FormValue("passphrase")); err != nil {
 		switch {
 		case errors.Is(err, service.ErrSetupComplete):
 			writeError(w, http.StatusConflict, "this deployment has already been set up — sign in instead")
 		case errors.Is(err, service.ErrWrongPassphrase), errors.Is(err, service.ErrInvalidBackupFile), errors.Is(err, service.ErrNoPassphrase):
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 		default:
-			writeError(w, http.StatusInternalServerError, "restore failed")
+			writeInternalError(w, err, "restore failed")
 		}
 		return
 	}
@@ -136,7 +137,7 @@ func (h *SiteSettingsHandler) RegistrationGate(next http.Handler) http.Handler {
 func (h *SiteSettingsHandler) AdminGet(w http.ResponseWriter, r *http.Request) {
 	settings, err := h.svc.Get(r.Context())
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to load site settings")
+		writeInternalError(w, err, "failed to load site settings")
 		return
 	}
 	writeJSON(w, http.StatusOK, settings)
@@ -162,7 +163,7 @@ func (h *SiteSettingsHandler) AdminPatch(w http.ResponseWriter, r *http.Request)
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to update site settings")
+		writeInternalError(w, err, "failed to update site settings")
 		return
 	}
 	writeJSON(w, http.StatusOK, settings)
@@ -186,20 +187,20 @@ func (h *SiteSettingsHandler) AdminUploadLogo(w http.ResponseWriter, r *http.Req
 		case errors.Is(err, ErrUnsupportedType):
 			writeError(w, http.StatusBadRequest, "unsupported image type (use JPEG, PNG, or WebP)")
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to read image")
+			writeInternalError(w, err, "failed to read image")
 		}
 		return
 	}
 
 	img, err := h.images.Create(r.Context(), userID, data, contentType)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to store image")
+		writeInternalError(w, err, "failed to store image")
 		return
 	}
 
 	settings, err := h.svc.SetLogo(r.Context(), fmt.Sprintf("/api/v1/images/%s", img.ID), userID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to save logo")
+		writeInternalError(w, err, "failed to save logo")
 		return
 	}
 	writeJSON(w, http.StatusOK, settings)
@@ -214,7 +215,7 @@ func (h *SiteSettingsHandler) AdminDeleteLogo(w http.ResponseWriter, r *http.Req
 	}
 	settings, err := h.svc.SetLogo(r.Context(), "", userID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to remove logo")
+		writeInternalError(w, err, "failed to remove logo")
 		return
 	}
 	writeJSON(w, http.StatusOK, settings)

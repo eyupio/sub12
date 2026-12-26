@@ -483,13 +483,13 @@ export default function PelletTestDetail() {
               <div className="p-3 rounded-lg border border-line bg-bg-2 space-y-2 mb-4">
                 <div className={`grid gap-2 ${newGroupMethod === 'image' ? 'grid-cols-1' : 'grid-cols-2'}`}>
                   <div>
-                    <label className="text-[10px] text-muted tracking-wide">Shots</label>
-                    <input type="number" min="1" value={newShotCount} onChange={e => setNewShotCount(Number(e.target.value) || 5)} className={inputCls} />
+                    <label htmlFor="pellet-test-detail-shots" className="text-[10px] text-muted tracking-wide">Shots</label>
+                    <input id="pellet-test-detail-shots" type="number" min="1" value={newShotCount} onChange={e => setNewShotCount(Number(e.target.value) || 5)} className={inputCls} />
                   </div>
                   {newGroupMethod === 'manual' && (
                     <div>
-                      <label className="text-[10px] text-muted tracking-wide">Size (mm)</label>
-                      <input type="number" step="0.01" min="0" value={newGroupSize} onChange={e => setNewGroupSize(e.target.value)} placeholder="0.00" className={inputCls} />
+                      <label htmlFor="pellet-test-detail-size-mm" className="text-[10px] text-muted tracking-wide">Size (mm)</label>
+                      <input id="pellet-test-detail-size-mm" type="number" step="0.01" min="0" value={newGroupSize} onChange={e => setNewGroupSize(e.target.value)} placeholder="0.00" className={inputCls} />
                     </div>
                   )}
                 </div>
@@ -498,12 +498,12 @@ export default function PelletTestDetail() {
                   <button onClick={() => setNewGroupMethod('image')} className={`py-2 rounded text-[11px] tracking-widest uppercase border ${newGroupMethod === 'image' ? 'border-gold text-gold bg-gold-tint/40' : 'border-line text-muted'}`}>Image analysis</button>
                 </div>
                 {newGroupMethod === 'image' && (
-                  <select value={newGroupImageId} onChange={e => setNewGroupImageId(e.target.value)} className={inputCls}>
+                  <select aria-label="Photo for this group" value={newGroupImageId} onChange={e => setNewGroupImageId(e.target.value)} className={inputCls}>
                     <option value="">Select photo for analysis…</option>
                     {images.map((img: PelletTestImage) => <option key={img.id} value={img.id}>{img.created_at}</option>)}
                   </select>
                 )}
-                <input type="text" value={newGroupNotes} onChange={e => setNewGroupNotes(e.target.value)} placeholder="Notes (optional)" className={`${inputCls} text-xs`} />
+                <input aria-label="Group notes" type="text" value={newGroupNotes} onChange={e => setNewGroupNotes(e.target.value)} placeholder="Notes (optional)" className={`${inputCls} text-xs`} />
                 {addGroupMutation.isError && <p className="text-[var(--error-text)] text-xs">Failed to add group.</p>}
                 <div className="flex gap-2">
                   <button onClick={() => newGroupMethod === 'image' ? startImageGroupMeasurement() : addGroupMutation.mutate()} disabled={addGroupMutation.isPending || (newGroupMethod === 'manual' && (!newGroupSize || Number(newGroupSize) <= 0)) || (newGroupMethod === 'image' && !newGroupImageId)} className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-gold text-inverse text-[11px] tracking-widest uppercase hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed">

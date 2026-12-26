@@ -39,7 +39,7 @@ func (h *AdminUsersHandler) List(w http.ResponseWriter, r *http.Request) {
 
 	users, total, err := h.svc.AdminListUsers(r.Context(), limit, offset, hideSimulated)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list users")
+		writeInternalError(w, err, "failed to list users")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
@@ -59,7 +59,7 @@ func (h *AdminUsersHandler) Get(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "user not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to get user")
+		writeInternalError(w, err, "failed to get user")
 		return
 	}
 	writeJSON(w, http.StatusOK, user)
@@ -92,7 +92,7 @@ func (h *AdminUsersHandler) UpdateRole(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, repository.ErrNotFound):
 			writeError(w, http.StatusNotFound, "user not found")
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to update role")
+			writeInternalError(w, err, "failed to update role")
 		}
 		return
 	}
@@ -115,7 +115,7 @@ func (h *AdminUsersHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, repository.ErrNotFound):
 			writeError(w, http.StatusNotFound, "user not found")
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to delete user")
+			writeInternalError(w, err, "failed to delete user")
 		}
 		return
 	}

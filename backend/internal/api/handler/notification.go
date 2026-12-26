@@ -27,7 +27,7 @@ func (h *NotificationHandler) List(w http.ResponseWriter, r *http.Request) {
 	cursor := r.URL.Query().Get("cursor")
 	items, next, err := h.svc.List(r.Context(), userID, limit, cursor)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list notifications")
+		writeInternalError(w, err, "failed to list notifications")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": items, "cursor": next})
@@ -42,7 +42,7 @@ func (h *NotificationHandler) UnreadCount(w http.ResponseWriter, r *http.Request
 	}
 	count, err := h.svc.UnreadCount(r.Context(), userID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to get unread count")
+		writeInternalError(w, err, "failed to get unread count")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"count": count})
@@ -65,7 +65,7 @@ func (h *NotificationHandler) MarkRead(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if err := h.svc.MarkRead(r.Context(), userID, in.IDs); err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to mark read")
+		writeInternalError(w, err, "failed to mark read")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -80,7 +80,7 @@ func (h *NotificationHandler) GetPreferences(w http.ResponseWriter, r *http.Requ
 	}
 	prefs, err := h.svc.GetPreferences(r.Context(), userID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to get preferences")
+		writeInternalError(w, err, "failed to get preferences")
 		return
 	}
 	writeJSON(w, http.StatusOK, prefs)
@@ -100,7 +100,7 @@ func (h *NotificationHandler) UpdatePreferences(w http.ResponseWriter, r *http.R
 	}
 	prefs, err := h.svc.UpdatePreferences(r.Context(), userID, &in)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to update preferences")
+		writeInternalError(w, err, "failed to update preferences")
 		return
 	}
 	writeJSON(w, http.StatusOK, prefs)

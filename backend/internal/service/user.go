@@ -102,6 +102,11 @@ func (s *UserService) RequestDeletion(ctx context.Context, userID string) error 
 	if err := s.users.SoftDelete(ctx, userID); err != nil {
 		return err
 	}
+	if s.sessions != nil {
+		if err := s.sessions.InvalidateAllRefreshTokens(ctx, userID); err != nil {
+			s.log.Error().Err(err).Str("user_id", userID).Msg("request_deletion: session invalidation failed")
+		}
+	}
 	s.log.Info().Str("event", "account_deleted").Str("user_id", userID).Msg("audit")
 	return nil
 }

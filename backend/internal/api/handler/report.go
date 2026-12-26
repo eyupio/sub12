@@ -53,7 +53,7 @@ func (h *ReportHandler) Create(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusForbidden, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to create report")
+		writeInternalError(w, err, "failed to create report")
 		return
 	}
 	writeJSON(w, http.StatusCreated, report)
@@ -64,7 +64,7 @@ func (h *ReportHandler) AdminList(w http.ResponseWriter, r *http.Request) {
 	status, limit := parseListParams(r)
 	items, err := h.svc.ListAll(r.Context(), status, limit)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list reports")
+		writeInternalError(w, err, "failed to list reports")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": items})
@@ -106,7 +106,7 @@ func (h *ReportHandler) ListForLeague(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusForbidden, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to list league reports")
+		writeInternalError(w, err, "failed to list league reports")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": items})
@@ -149,7 +149,7 @@ func (h *ReportHandler) ListForClub(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusForbidden, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to list club reports")
+		writeInternalError(w, err, "failed to list club reports")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": items})
@@ -191,7 +191,7 @@ func (h *ReportHandler) writeDecideError(w http.ResponseWriter, err error) {
 	case errors.Is(err, repository.ErrNotFound):
 		writeError(w, http.StatusNotFound, "report not found")
 	default:
-		writeError(w, http.StatusInternalServerError, "failed to decide report")
+		writeInternalError(w, err, "failed to decide report")
 	}
 }
 

@@ -8,7 +8,13 @@ describe('shouldDropOnFlushError', () => {
     expect(shouldDropOnFlushError(new ApiError(422, 'score[0] lane must be 1..10'))).toBe(true)
   })
 
-  it('drops on any 4xx, not just 422', () => {
+  it('keeps scores the server never judged', () => {
+    for (const status of [401, 408, 429]) {
+      expect(shouldDropOnFlushError(new ApiError(status, 'try again'))).toBe(false)
+    }
+  })
+
+  it('drops on any other rejection, not just 422', () => {
     expect(shouldDropOnFlushError(new ApiError(400, 'invalid request body'))).toBe(true)
     expect(shouldDropOnFlushError(new ApiError(403, 'not authorised to score this event'))).toBe(true)
     expect(shouldDropOnFlushError(new ApiError(404, 'event not found'))).toBe(true)

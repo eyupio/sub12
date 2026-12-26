@@ -40,9 +40,10 @@ export function EquipmentStep({ values, onChange }: Props) {
 
       <div className="grid lg:grid-cols-2 gap-4">
         <div className="space-y-1.5">
-          <label className={WIZARD_LABEL_CLS}>Rifle</label>
+          <label htmlFor="equipment-step-rifle" className={WIZARD_LABEL_CLS}>Rifle</label>
           {rifles.length > 0 ? (
             <select
+              id="equipment-step-rifle"
               value={values.rifleId}
               onChange={e => onChange({ rifleId: e.target.value })}
               className={WIZARD_INPUT_CLS}
@@ -65,8 +66,9 @@ export function EquipmentStep({ values, onChange }: Props) {
         </div>
 
         <div className="space-y-1.5">
-          <label className={WIZARD_LABEL_CLS}>Pellet</label>
+          <label htmlFor="equipment-step-pellet" className={WIZARD_LABEL_CLS}>Pellet</label>
           <select
+            id="equipment-step-pellet"
             value={values.pelletId}
             onChange={e => {
               if (e.target.value === '__add__') {
@@ -91,8 +93,9 @@ export function EquipmentStep({ values, onChange }: Props) {
         </div>
 
         <div className="space-y-1.5">
-          <label className={WIZARD_LABEL_CLS}>Test date</label>
+          <label htmlFor="equipment-step-test-date" className={WIZARD_LABEL_CLS}>Test date</label>
           <input
+            id="equipment-step-test-date"
             type="date"
             value={values.testDate}
             onChange={e => onChange({ testDate: e.target.value })}
@@ -106,8 +109,9 @@ export function EquipmentStep({ values, onChange }: Props) {
           <h3 className="text-xs uppercase tracking-widest text-muted">Add a new pellet</h3>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className={WIZARD_LABEL_CLS}>Brand</label>
+              <label htmlFor="equipment-step-brand" className={WIZARD_LABEL_CLS}>Brand</label>
               <input
+                id="equipment-step-brand"
                 className={WIZARD_INPUT_CLS}
                 placeholder="JSB"
                 value={newPellet.brand}
@@ -115,8 +119,9 @@ export function EquipmentStep({ values, onChange }: Props) {
               />
             </div>
             <div className="space-y-1">
-              <label className={WIZARD_LABEL_CLS}>Model</label>
+              <label htmlFor="equipment-step-model" className={WIZARD_LABEL_CLS}>Model</label>
               <input
+                id="equipment-step-model"
                 className={WIZARD_INPUT_CLS}
                 placeholder="Match Exact"
                 value={newPellet.model}
@@ -124,8 +129,9 @@ export function EquipmentStep({ values, onChange }: Props) {
               />
             </div>
             <div className="space-y-1">
-              <label className={WIZARD_LABEL_CLS}>Head size (mm)</label>
+              <label htmlFor="equipment-step-head-size-mm" className={WIZARD_LABEL_CLS}>Head size (mm)</label>
               <input
+                id="equipment-step-head-size-mm"
                 className={WIZARD_INPUT_CLS}
                 type="number"
                 step="0.01"
@@ -139,8 +145,9 @@ export function EquipmentStep({ values, onChange }: Props) {
               />
             </div>
             <div className="space-y-1">
-              <label className={WIZARD_LABEL_CLS}>Weight (gr)</label>
+              <label htmlFor="equipment-step-weight-gr" className={WIZARD_LABEL_CLS}>Weight (gr)</label>
               <input
+                id="equipment-step-weight-gr"
                 className={WIZARD_INPUT_CLS}
                 type="number"
                 step="0.01"

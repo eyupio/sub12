@@ -37,7 +37,7 @@ func (h *DeviceHandler) Register(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to register device")
+		writeInternalError(w, err, "failed to register device")
 		return
 	}
 
@@ -67,7 +67,7 @@ func (h *DeviceHandler) Unregister(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "device token not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to unregister device")
+		writeInternalError(w, err, "failed to unregister device")
 		return
 	}
 

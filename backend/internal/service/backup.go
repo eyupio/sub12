@@ -168,8 +168,15 @@ func (s *BackupService) RunBackup(ctx context.Context, trigger string, createdBy
 	}
 
 	finish := func(status string, sizeBytes int64, localPath, s3Key, errMsg *string) {
-		_ = s.repo.FinishRun(ctx, run.ID, status, sizeBytes, localPath, s3Key, errMsg)
-		_ = s.repo.UpdateLastRun(ctx, status, errMsg)
+		// The outcome is recorded even when the work stopped on a cancelled ctx.
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+		defer cancel()
+		if err := s.repo.FinishRun(ctx, run.ID, status, sizeBytes, localPath, s3Key, errMsg); err != nil {
+			s.log.Error().Err(err).Str("run_id", run.ID).Msg("backup: record outcome")
+		}
+		if err := s.repo.UpdateLastRun(ctx, status, errMsg); err != nil {
+			s.log.Error().Err(err).Msg("backup: record last run")
+		}
 	}
 
 	tmpDir, err := os.MkdirTemp("", "sub12-backup-*")
@@ -534,6 +541,9 @@ func (s *BackupService) RestoreFromReaderWithPassphrase(ctx context.Context, r i
 	defer gz.Close()
 
 	cmd := exec.CommandContext(ctx, "pg_restore",
+		// All or nothing: a restore that fails part way leaves the database as
+		// it was, instead of dropped and half refilled.
+		"--single-transaction",
 		"--clean",
 		"--if-exists",
 		"--no-owner",

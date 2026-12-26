@@ -51,7 +51,7 @@ func (h *EventHandler) Create(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, service.ErrNotAdmin):
 			writeError(w, http.StatusForbidden, err.Error())
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to create event")
+			writeInternalError(w, err, "failed to create event")
 		}
 		return
 	}
@@ -72,7 +72,7 @@ func (h *EventHandler) List(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, service.ErrEventForbidden):
 			writeError(w, http.StatusForbidden, "not authorised")
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to list events")
+			writeInternalError(w, err, "failed to list events")
 		}
 		return
 	}
@@ -91,7 +91,7 @@ func (h *EventHandler) ListMine(w http.ResponseWriter, r *http.Request) {
 	}
 	items, err := h.svc.ListByUser(r.Context(), userID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list events")
+		writeInternalError(w, err, "failed to list events")
 		return
 	}
 	if items == nil {
@@ -119,7 +119,7 @@ func (h *EventHandler) Get(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, service.ErrEventForbidden):
 			writeError(w, http.StatusForbidden, "not authorised to view this event")
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to fetch event")
+			writeInternalError(w, err, "failed to fetch event")
 		}
 		return
 	}
@@ -153,7 +153,7 @@ func (h *EventHandler) Update(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, service.ErrInvalidEvent):
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to update event")
+			writeInternalError(w, err, "failed to update event")
 		}
 		return
 	}
@@ -189,7 +189,7 @@ func (h *EventHandler) Promote(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, service.ErrInvalidEventState):
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to promote event")
+			writeInternalError(w, err, "failed to promote event")
 		}
 		return
 	}
@@ -226,7 +226,7 @@ func (h *EventHandler) Join(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, service.ErrInvalidEvent):
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to join event")
+			writeInternalError(w, err, "failed to join event")
 		}
 		return
 	}
@@ -264,7 +264,7 @@ func (h *EventHandler) AddGuest(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, service.ErrInvalidEvent):
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to add guest")
+			writeInternalError(w, err, "failed to add guest")
 		}
 		return
 	}
@@ -297,7 +297,7 @@ func (h *EventHandler) RemoveParticipant(w http.ResponseWriter, r *http.Request)
 		case errors.Is(err, service.ErrInvalidEventState):
 			writeError(w, http.StatusConflict, "event is archived")
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to remove participant")
+			writeInternalError(w, err, "failed to remove participant")
 		}
 		return
 	}
@@ -315,7 +315,7 @@ func writeEventReadError(w http.ResponseWriter, err error, fallback string) {
 	case errors.Is(err, service.ErrEventForbidden):
 		writeError(w, http.StatusForbidden, "not authorised to view this event")
 	default:
-		writeError(w, http.StatusInternalServerError, fallback)
+		writeInternalError(w, err, fallback)
 	}
 }
 
@@ -359,7 +359,7 @@ func (h *EventHandler) ListScorers(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, service.ErrNotEventOwner):
 			writeError(w, http.StatusForbidden, "not the event owner")
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to list scorers")
+			writeInternalError(w, err, "failed to list scorers")
 		}
 		return
 	}
@@ -393,7 +393,7 @@ func (h *EventHandler) RemoveScorer(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, service.ErrNotEventOwner):
 			writeError(w, http.StatusForbidden, "not the event owner")
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to remove scorer")
+			writeInternalError(w, err, "failed to remove scorer")
 		}
 		return
 	}
@@ -426,7 +426,7 @@ func (h *EventHandler) AddScorer(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, service.ErrInvalidEvent):
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to add scorer")
+			writeInternalError(w, err, "failed to add scorer")
 		}
 		return
 	}
@@ -463,7 +463,7 @@ func (h *EventHandler) RecordScores(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, service.ErrInvalidEvent):
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to record scores")
+			writeInternalError(w, err, "failed to record scores")
 		}
 		return
 	}
@@ -562,7 +562,7 @@ func (h *EventHandler) ConfirmCard(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, service.ErrInvalidEvent):
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to confirm card")
+			writeInternalError(w, err, "failed to confirm card")
 		}
 		return
 	}
@@ -600,7 +600,7 @@ func (h *EventHandler) AmendCard(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, service.ErrInvalidEvent):
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to amend card")
+			writeInternalError(w, err, "failed to amend card")
 		}
 		return
 	}
@@ -638,7 +638,7 @@ func (h *EventHandler) RejectCard(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, service.ErrInvalidEvent):
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to reject card")
+			writeInternalError(w, err, "failed to reject card")
 		}
 		return
 	}

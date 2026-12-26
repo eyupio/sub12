@@ -358,6 +358,7 @@ export default function SecuritySettings() {
           </div>
           <form onSubmit={handleDisable} className="space-y-2">
             <input
+              aria-label={disableMode === 'password' ? 'Your password' : '6-digit or backup code'}
               type={disableMode === 'password' ? 'password' : 'text'}
               autoComplete={disableMode === 'password' ? 'current-password' : 'one-time-code'}
               inputMode={disableMode === 'code' ? 'numeric' : undefined}
@@ -400,6 +401,7 @@ export default function SecuritySettings() {
               </p>
               <form onSubmit={handleRegenSubmit} className="space-y-2">
                 <input
+                  aria-label="6-digit authenticator code"
                   type="text"
                   inputMode="numeric"
                   autoComplete="one-time-code"

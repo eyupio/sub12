@@ -327,6 +327,7 @@ export function ShareDialog({ targetId, targetType, targetLabel, shareTitle, sha
 
           {/* Optional body */}
           <textarea
+            aria-label="Message"
             value={body}
             onChange={(e) => setBody(e.target.value)}
             placeholder="Add a message (optional)..."

@@ -31,7 +31,7 @@ func (h *AdminEmailHandler) GetSettings(w http.ResponseWriter, r *http.Request) 
 			writeError(w, http.StatusNotFound, "smtp settings not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to fetch smtp settings")
+		writeInternalError(w, err, "failed to fetch smtp settings")
 		return
 	}
 	writeJSON(w, http.StatusOK, settings)
@@ -57,7 +57,7 @@ func (h *AdminEmailHandler) PatchSettings(w http.ResponseWriter, r *http.Request
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to update smtp settings")
+		writeInternalError(w, err, "failed to update smtp settings")
 		return
 	}
 
@@ -72,7 +72,7 @@ func (h *AdminEmailHandler) TestSettings(w http.ResponseWriter, r *http.Request)
 			writeError(w, http.StatusNotFound, "smtp settings not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to fetch smtp settings")
+		writeInternalError(w, err, "failed to fetch smtp settings")
 		return
 	}
 
@@ -98,7 +98,7 @@ func (h *AdminEmailHandler) TestSettings(w http.ResponseWriter, r *http.Request)
 func (h *AdminEmailHandler) ListTemplates(w http.ResponseWriter, r *http.Request) {
 	templates, err := h.templateSvc.List(r.Context())
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list email templates")
+		writeInternalError(w, err, "failed to list email templates")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": templates})
@@ -113,7 +113,7 @@ func (h *AdminEmailHandler) GetTemplate(w http.ResponseWriter, r *http.Request) 
 			writeError(w, http.StatusNotFound, "email template not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to fetch email template")
+		writeInternalError(w, err, "failed to fetch email template")
 		return
 	}
 	writeJSON(w, http.StatusOK, tpl)
@@ -142,7 +142,7 @@ func (h *AdminEmailHandler) PatchTemplate(w http.ResponseWriter, r *http.Request
 		case errors.Is(err, service.ErrInvalidEmailTemplate):
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to update email template")
+			writeInternalError(w, err, "failed to update email template")
 		}
 		return
 	}
@@ -169,7 +169,7 @@ func (h *AdminEmailHandler) PreviewTemplate(w http.ResponseWriter, r *http.Reque
 		case errors.Is(err, service.ErrTemplateRender):
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to preview email template")
+			writeInternalError(w, err, "failed to preview email template")
 		}
 		return
 	}

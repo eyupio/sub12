@@ -217,6 +217,7 @@ export default function SupportTicketDetail() {
             <h3 className="t-subsection-title">Reply</h3>
             <form className="mt-3 space-y-3" onSubmit={onSubmitReply}>
               <textarea
+                aria-label="Reply"
                 className="min-h-28 w-full rounded-md border border-subtle bg-transparent p-2"
                 value={replyBody}
                 onChange={(e) => setReplyBody(e.target.value)}

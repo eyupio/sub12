@@ -6,6 +6,8 @@ import (
 	"net/mail"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
+
 	"github.com/jnnngs/sub-12/backend/internal/api/middleware"
 	"github.com/jnnngs/sub-12/backend/internal/repository"
 	"github.com/jnnngs/sub-12/backend/internal/service"
@@ -109,7 +111,7 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusConflict, "email already registered")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "registration failed")
+		writeInternalError(w, err, "registration failed")
 		return
 	}
 
@@ -145,7 +147,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnauthorized, "invalid email or password")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "login failed")
+		writeInternalError(w, err, "login failed")
 		return
 	}
 
@@ -199,7 +201,7 @@ func (h *AuthHandler) LoginVerify2FA(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnauthorized, "invalid verification code")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "login failed")
+		writeInternalError(w, err, "login failed")
 		return
 	}
 
@@ -243,10 +245,15 @@ func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
 	}
 
 	tokens, err := h.auth.Refresh(r.Context(), token)
-	if err != nil {
+	if errors.Is(err, service.ErrInvalidToken) {
 		// Drop any stale cookie so the browser stops re-presenting it.
 		h.clearRefreshCookie(w)
 		writeError(w, http.StatusUnauthorized, "invalid or expired refresh token")
+		return
+	}
+	if err != nil {
+		// The session may well be fine; keep the cookie so a retry can succeed.
+		writeInternalError(w, err, "could not refresh the session")
 		return
 	}
 
@@ -326,7 +333,7 @@ func (h *AuthHandler) ResetPassword(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadRequest, "invalid or expired reset token")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to reset password")
+		writeInternalError(w, err, "failed to reset password")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
@@ -334,4 +341,17 @@ func (h *AuthHandler) ResetPassword(w http.ResponseWriter, r *http.Request) {
 
 func writeError(w http.ResponseWriter, status int, msg string) {
 	writeJSON(w, status, map[string]string{"error": msg})
+}
+
+// writeInternalError reports an unexpected failure: the client gets msg, the
+// request's log line gets the cause. An ID or value the database can't parse is
+// the caller's mistake, whichever handler it reached.
+func writeInternalError(w http.ResponseWriter, err error, msg string) {
+	middleware.RecordError(w, err)
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "22P02" { // invalid_text_representation
+		writeError(w, http.StatusBadRequest, "the request contains an invalid id or value")
+		return
+	}
+	writeError(w, http.StatusInternalServerError, msg)
 }

@@ -196,7 +196,7 @@ export default function CommunityReview() {
             Community review
           </h2>
           {request?.status === 'open' && (
-            <span className="text-[11px] tracking-widest uppercase text-amber-600 dark:text-amber-400 u-tnum">
+            <span className="text-[11px] tracking-widest uppercase text-amber-700 dark:text-amber-400 u-tnum">
               {count}/{required} confirmed
             </span>
           )}

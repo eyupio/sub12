@@ -22,7 +22,7 @@ func NewAdminClubs(svc *service.ClubService) *AdminClubsHandler {
 func (h *AdminClubsHandler) List(w http.ResponseWriter, r *http.Request) {
 	clubs, err := h.svc.AdminList(r.Context())
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list clubs")
+		writeInternalError(w, err, "failed to list clubs")
 		return
 	}
 	if clubs == nil {
@@ -40,7 +40,7 @@ func (h *AdminClubsHandler) Get(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "club not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to get club")
+		writeInternalError(w, err, "failed to get club")
 		return
 	}
 	writeJSON(w, http.StatusOK, club)
@@ -64,7 +64,7 @@ func (h *AdminClubsHandler) Update(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, service.ErrInvalidClub):
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to update club")
+			writeInternalError(w, err, "failed to update club")
 		}
 		return
 	}
@@ -79,7 +79,7 @@ func (h *AdminClubsHandler) Delete(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "club not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to delete club")
+		writeInternalError(w, err, "failed to delete club")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -90,7 +90,7 @@ func (h *AdminClubsHandler) ListMembers(w http.ResponseWriter, r *http.Request) 
 	id := chi.URLParam(r, "id")
 	members, err := h.svc.AdminListMembers(r.Context(), id)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list members")
+		writeInternalError(w, err, "failed to list members")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": members})
@@ -101,7 +101,7 @@ func (h *AdminClubsHandler) RemoveMember(w http.ResponseWriter, r *http.Request)
 	clubID := chi.URLParam(r, "id")
 	userID := chi.URLParam(r, "userId")
 	if err := h.svc.AdminRemoveMember(r.Context(), clubID, userID); err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to remove member")
+		writeInternalError(w, err, "failed to remove member")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

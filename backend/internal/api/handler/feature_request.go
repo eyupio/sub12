@@ -178,6 +178,6 @@ func (h *FeatureRequestHandler) writeError(w http.ResponseWriter, err error) {
 		errors.Is(err, service.ErrFeatureRequestBodyTooLong):
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
 	default:
-		writeError(w, http.StatusInternalServerError, "feature request request failed")
+		writeInternalError(w, err, "feature request request failed")
 	}
 }

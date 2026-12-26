@@ -66,6 +66,20 @@ func (r *PelletTestRepository) Create(ctx context.Context, userID string, in *mo
 	return session, nil
 }
 
+// OwnsGear reports whether the rifle and pellet belong to the user. A nil id is
+// not checked.
+func (r *PelletTestRepository) OwnsGear(ctx context.Context, userID string, rifleID, pelletID *string) (bool, error) {
+	var owns bool
+	err := r.db.QueryRow(ctx, `
+		SELECT ($2::uuid IS NULL OR EXISTS (SELECT 1 FROM rifles WHERE id = $2 AND user_id = $1))
+		   AND ($3::uuid IS NULL OR EXISTS (SELECT 1 FROM pellets WHERE id = $3 AND user_id = $1))
+	`, userID, rifleID, pelletID).Scan(&owns)
+	if err != nil {
+		return false, fmt.Errorf("check gear ownership: %w", err)
+	}
+	return owns, nil
+}
+
 // CreateDraft persists a quick-capture session with minimal data. Distance
 // defaults to 0 (user refines it later); test_date defaults to today. The
 // row is_draft=true so it stays out of leaderboards and stats until
@@ -162,23 +176,19 @@ func (r *PelletTestRepository) GetPublicByID(ctx context.Context, id string) (*m
 }
 
 func (r *PelletTestRepository) hydrateSession(ctx context.Context, session *model.PelletTestSession) (*model.PelletTestSession, error) {
-	// Load joined rifle
-	rifle, err := scanRifle(r.db.QueryRow(ctx, `
-		SELECT id, user_id, make, model, calibre, power_ftlb, tune_notes, image_url, is_active, created_at, updated_at
-		FROM rifles WHERE id = $1
-	`, session.RifleID))
-	if err == nil {
-		session.Rifle = rifle
+	// The gear is only shown when it is the session owner's: sessions stored
+	// before ownership was checked may name somebody else's.
+	rifle, err := NewRifleRepository(r.db).GetByID(ctx, session.RifleID, session.UserID)
+	if err != nil && !errors.Is(err, ErrNotFound) {
+		return nil, fmt.Errorf("load rifle: %w", err)
 	}
+	session.Rifle = rifle
 
-	// Load joined pellet
-	pellet, err := scanPellet(r.db.QueryRow(ctx, `
-		SELECT id, user_id, brand, model, head_size_mm, weight_grains, batch_code, notes, image_url, is_active, created_at, updated_at
-		FROM pellets WHERE id = $1
-	`, session.PelletID))
-	if err == nil {
-		session.Pellet = pellet
+	pellet, err := NewPelletRepository(r.db).GetByID(ctx, session.PelletID, session.UserID)
+	if err != nil && !errors.Is(err, ErrNotFound) {
+		return nil, fmt.Errorf("load pellet: %w", err)
 	}
+	session.Pellet = pellet
 
 	// Load groups
 	groups, err := r.listGroups(ctx, session.ID)

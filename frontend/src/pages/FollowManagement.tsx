@@ -168,6 +168,7 @@ export default function FollowManagement() {
           className="absolute left-3 top-1/2 -translate-y-1/2 text-muted"
         />
         <input
+          aria-label={`Search ${tab}`}
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}

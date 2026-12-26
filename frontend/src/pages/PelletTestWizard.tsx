@@ -620,7 +620,7 @@ function captureDate(iso: string): string {
 function DraftBanner({ location, createdAt, valid }: { location?: string; createdAt: string; valid: boolean }) {
   return (
     <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 flex-wrap">
-      <span className="text-[11px] tracking-widest uppercase text-amber-600 dark:text-amber-400 font-medium">
+      <span className="text-[11px] tracking-widest uppercase text-amber-700 dark:text-amber-400 font-medium">
         Draft
       </span>
       <span className="t-section-title">·</span>

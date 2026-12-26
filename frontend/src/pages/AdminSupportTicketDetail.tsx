@@ -190,7 +190,7 @@ export default function AdminSupportTicketDetail() {
           ) : (
             <button
               type="button"
-              className="inline-flex items-center gap-1.5 rounded-md border border-subtle px-2 py-1.5 text-xs text-[var(--error-text)] hover:bg-[color:var(--surface-muted)]"
+              className="inline-flex items-center gap-1.5 rounded-md border border-subtle px-2 py-1.5 text-xs text-[var(--error-text)] hover:bg-[color:var(--surface-2)]"
               onClick={() => setConfirmingDelete(true)}
             >
               <Trash2 size={12} /> Delete ticket
@@ -221,7 +221,7 @@ export default function AdminSupportTicketDetail() {
               {detail.ticket.assignee_id === currentUserId ? (
                 <button
                   type="button"
-                  className="rounded-md border border-subtle px-2 py-1 text-xs hover:bg-[color:var(--surface-muted)] disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="rounded-md border border-subtle px-2 py-1 text-xs hover:bg-[color:var(--surface-2)] disabled:opacity-50 disabled:cursor-not-allowed"
                   onClick={() => assignMutation.mutate(null)}
                   disabled={assignMutation.isPending}
                 >
@@ -231,7 +231,7 @@ export default function AdminSupportTicketDetail() {
                 currentUserId && (
                   <button
                     type="button"
-                    className="rounded-md border border-subtle px-2 py-1 text-xs hover:bg-[color:var(--surface-muted)] disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="rounded-md border border-subtle px-2 py-1 text-xs hover:bg-[color:var(--surface-2)] disabled:opacity-50 disabled:cursor-not-allowed"
                     onClick={() => assignMutation.mutate(currentUserId)}
                     disabled={assignMutation.isPending}
                   >
@@ -243,6 +243,7 @@ export default function AdminSupportTicketDetail() {
             <div className="flex items-center gap-2 text-sm">
               <span className="text-muted">Status</span>
               <select
+                aria-label="Ticket status"
                 className="rounded-md border border-subtle bg-transparent px-2 py-1 text-xs"
                 value={detail.ticket.status}
                 disabled={transitionStatusMutation.isPending}
@@ -270,6 +271,7 @@ export default function AdminSupportTicketDetail() {
                 <form onSubmit={onSubmitConvert} className="mt-2 space-y-2">
                   <p className="text-sm font-medium">Convert to feature request</p>
                   <input
+                    aria-label="Feature title"
                     className="w-full rounded-md border border-subtle bg-transparent p-2 text-sm"
                     value={convertTitle}
                     onChange={(e) => setConvertTitle(e.target.value)}
@@ -277,6 +279,7 @@ export default function AdminSupportTicketDetail() {
                     required
                   />
                   <textarea
+                    aria-label="Feature description"
                     className="w-full rounded-md border border-subtle bg-transparent p-2 text-sm"
                     rows={4}
                     value={convertDescription}
@@ -299,7 +302,7 @@ export default function AdminSupportTicketDetail() {
               ) : (
                 <button
                   type="button"
-                  className="rounded-md border border-subtle px-3 py-2 text-sm hover:bg-[color:var(--surface-muted)]"
+                  className="rounded-md border border-subtle px-3 py-2 text-sm hover:bg-[color:var(--surface-2)]"
                   onClick={() => setConvertOpen(true)}
                   disabled={featureRequestsQuery.isLoading}
                 >
@@ -351,6 +354,7 @@ export default function AdminSupportTicketDetail() {
             <h3 className="t-subsection-title">Reply composer</h3>
             <form className="mt-3 space-y-3" onSubmit={onSubmitReply}>
               <textarea
+                aria-label="Reply"
                 className="min-h-28 w-full rounded-md border border-subtle bg-transparent p-2"
                 value={replyBody}
                 onChange={(e) => setReplyBody(e.target.value)}

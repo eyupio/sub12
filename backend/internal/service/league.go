@@ -444,7 +444,26 @@ func (s *LeagueService) ListMyLeagues(ctx context.Context, userID string) ([]*mo
 	return leagues, nil
 }
 
+// GetByID returns a league the viewer may see. The join code is for members and
+// site admins; to anyone else it would be an open invitation.
 func (s *LeagueService) GetByID(ctx context.Context, id, viewerID, viewerRole string) (*model.League, error) {
+	league, err := s.getViewable(ctx, id, viewerID, viewerRole)
+	if err != nil || league.JoinCode == nil || viewerRole == "admin" {
+		return league, err
+	}
+	isMember := false
+	if viewerID != "" {
+		if isMember, err = s.leagues.IsMember(ctx, league.ID, viewerID); err != nil {
+			return nil, err
+		}
+	}
+	if !isMember {
+		league.JoinCode = nil
+	}
+	return league, nil
+}
+
+func (s *LeagueService) getViewable(ctx context.Context, id, viewerID, viewerRole string) (*model.League, error) {
 	league, err := s.leagues.GetByID(ctx, id)
 	if errors.Is(err, repository.ErrNotFound) {
 		return nil, ErrLeagueNotFound
@@ -478,7 +497,7 @@ func (s *LeagueService) GetByID(ctx context.Context, id, viewerID, viewerRole st
 		if viewerID == "" {
 			return nil, ErrUnauthenticated
 		}
-		isMember, err := s.leagues.IsMember(ctx, id, viewerID)
+		isMember, err := s.leagues.IsMember(ctx, league.ID, viewerID)
 		if err != nil {
 			return nil, err
 		}

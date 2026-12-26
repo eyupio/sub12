@@ -53,6 +53,8 @@ type RequestOptions = Omit<RequestInit, 'body'> & {
 let refreshPromise: Promise<boolean> | null = null
 const AUTH_PATH_PREFIX = '/auth/'
 
+// Resolves to false only when the server says the session is over. Being offline
+// or a failing server throws instead: neither is a reason to sign anyone out.
 async function tryRefreshToken(): Promise<boolean> {
   // Web/PWA: refresh uses the httpOnly `sub12_refresh` cookie set by the backend
   // on login. The browser attaches it automatically because we send the request
@@ -64,33 +66,31 @@ async function tryRefreshToken(): Promise<boolean> {
   // the persisted refresh token explicitly; the backend accepts it as a JSON
   // body fallback on /auth/refresh.
   const { setAuth, clearAuth, refreshToken } = useAuthStore.getState()
-  try {
-    const res = await fetch(`${BASE_URL}/auth/refresh`, {
-      method: 'POST',
-      credentials: 'include',
-      ...(isNative
-        ? {
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ refresh_token: refreshToken ?? '' }),
-          }
-        : {}),
-    })
-    if (!res.ok) {
-      // No valid refresh cookie (expired / revoked / never set). Drop the
-      // persisted user so a subsequent rehydrate doesn't loop on the same 4xx.
-      clearAuth()
-      return false
-    }
-    const tokens = await res.json()
-    const user = useAuthStore.getState().user
-    if (user) {
-      setAuth(user, tokens.access_token, tokens.refresh_token ?? '')
-    }
-    return true
-  } catch {
+  const res = await fetch(`${BASE_URL}/auth/refresh`, {
+    method: 'POST',
+    credentials: 'include',
+    ...(isNative
+      ? {
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh_token: refreshToken ?? '' }),
+        }
+      : {}),
+  })
+  if (res.status === 401) {
+    // No valid refresh cookie (expired / revoked / never set). Drop the
+    // persisted user so a subsequent rehydrate doesn't loop on the same 401.
     clearAuth()
     return false
   }
+  if (!res.ok) {
+    throw new ApiError(res.status, await parseErrorMessage(res))
+  }
+  const tokens = await res.json()
+  const user = useAuthStore.getState().user
+  if (user) {
+    setAuth(user, tokens.access_token, tokens.refresh_token ?? '')
+  }
+  return true
 }
 
 // Reads the response body and extracts the human-readable error message.

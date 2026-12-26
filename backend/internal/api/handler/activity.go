@@ -57,7 +57,7 @@ func (h *ActivityHandler) GetFeed(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusForbidden, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to load feed")
+		writeInternalError(w, err, "failed to load feed")
 		return
 	}
 
@@ -78,7 +78,7 @@ func (h *ActivityHandler) DeleteActivity(w http.ResponseWriter, r *http.Request)
 			writeError(w, http.StatusNotFound, "activity not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to delete activity")
+		writeInternalError(w, err, "failed to delete activity")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

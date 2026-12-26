@@ -13,15 +13,15 @@ import type { GearGroupPoint, GearHistogramBin, GearShotBucket, GearTrendPoint }
 export const SERIES_YOU = '#b98a33'
 export const SERIES_COMMUNITY = '#2f7cc0'
 
-const AXIS_TICK = { fontSize: 10, fill: 'var(--color-text-muted, #888)' }
-const GRID_STROKE = 'var(--color-border-subtle, #333)'
+const AXIS_TICK = { fontSize: 10, fill: 'var(--text-muted)' }
+const GRID_STROKE = 'var(--border-subtle)'
 const TOOLTIP_STYLE = {
-  background: 'var(--color-bg-surface, #1a1a1a)',
-  border: '1px solid var(--color-border-subtle, #333)',
+  background: 'var(--surface)',
+  border: '1px solid var(--border-subtle)',
   borderRadius: 6,
   fontSize: 11,
 }
-const TOOLTIP_LABEL = { color: 'var(--color-text-muted, #888)' }
+const TOOLTIP_LABEL = { color: 'var(--text-muted)' }
 const LEGEND_STYLE = { fontSize: 10, paddingTop: 4 }
 
 /** Trims a YYYY-MM-DD bucket down to YYYY-MM for the month axis. */
@@ -103,7 +103,7 @@ export function ScoreTrendChart({
           <Legend
             wrapperStyle={LEGEND_STYLE}
             formatter={(value) => (
-              <span style={{ color: 'var(--color-text-muted, #888)' }}>
+              <span style={{ color: 'var(--text-muted)' }}>
                 {value === 'you' ? 'You' : 'Community avg'}
               </span>
             )}
@@ -111,14 +111,14 @@ export function ScoreTrendChart({
         )}
         {/* ±σ band around the viewer's own average. */}
         <Area type="monotone" dataKey="upper" stroke="transparent" fill={SERIES_YOU} fillOpacity={0.1} legendType="none" />
-        <Area type="monotone" dataKey="lower" stroke="transparent" fill="var(--color-bg-surface, #1a1a1a)" fillOpacity={1} legendType="none" />
+        <Area type="monotone" dataKey="lower" stroke="transparent" fill="var(--surface)" fillOpacity={1} legendType="none" />
         {personalBest != null && (
           <ReferenceLine
             y={personalBest}
-            stroke="var(--color-text-muted, #888)"
+            stroke="var(--text-muted)"
             strokeDasharray="4 3"
             strokeOpacity={0.55}
-            label={{ value: `PB ${personalBest}`, position: 'insideTopRight', style: { fontSize: 9, fill: 'var(--color-text-muted, #888)' } }}
+            label={{ value: `PB ${personalBest}`, position: 'insideTopRight', style: { fontSize: 9, fill: 'var(--text-muted)' } }}
           />
         )}
         {hasCommunity && (
@@ -159,7 +159,7 @@ export function DistributionChart({
         <XAxis dataKey="label" tick={AXIS_TICK} interval={0} />
         <YAxis tick={AXIS_TICK} width={38} unit="%" />
         <Tooltip
-          cursor={{ fill: 'var(--color-border-subtle, #333)', fillOpacity: 0.25 }}
+          cursor={{ fill: 'var(--border-subtle)', fillOpacity: 0.25 }}
           contentStyle={TOOLTIP_STYLE}
           labelStyle={TOOLTIP_LABEL}
           formatter={(value, name, entry) => {
@@ -175,7 +175,7 @@ export function DistributionChart({
           <Legend
             wrapperStyle={LEGEND_STYLE}
             formatter={(value) => (
-              <span style={{ color: 'var(--color-text-muted, #888)' }}>
+              <span style={{ color: 'var(--text-muted)' }}>
                 {value === 'you' ? 'You' : 'Community'}
               </span>
             )}
@@ -200,7 +200,7 @@ export function ShotBreakdownChart({ buckets }: { buckets: GearShotBucket[] }) {
         <XAxis dataKey="label" tick={AXIS_TICK} interval={0} />
         <YAxis tick={AXIS_TICK} width={38} />
         <Tooltip
-          cursor={{ fill: 'var(--color-border-subtle, #333)', fillOpacity: 0.25 }}
+          cursor={{ fill: 'var(--border-subtle)', fillOpacity: 0.25 }}
           contentStyle={TOOLTIP_STYLE}
           labelStyle={TOOLTIP_LABEL}
           formatter={(value) => [value as number, 'Shots']}
@@ -241,7 +241,7 @@ export function GroupTrendChart({ points }: { points: GearGroupPoint[] }) {
         <Legend
           wrapperStyle={LEGEND_STYLE}
           formatter={(value) => (
-            <span style={{ color: 'var(--color-text-muted, #888)' }}>
+            <span style={{ color: 'var(--text-muted)' }}>
               {value === 'avg' ? 'Average group' : 'Best group'}
             </span>
           )}

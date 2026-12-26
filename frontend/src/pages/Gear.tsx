@@ -90,15 +90,15 @@ function AddRifleForm({ onDone }: { onDone: () => void }) {
       {!showFields && (
         <>
           <div className="grid grid-cols-3 gap-2">
-            <select className={selectCls} value={makeFilter} onChange={e => { setMakeFilter(e.target.value); setModelFilter('') }}>
+            <select aria-label="Filter by brand" className={selectCls} value={makeFilter} onChange={e => { setMakeFilter(e.target.value); setModelFilter('') }}>
               <option value="">All brands</option>
               {makes.map(m => <option key={m} value={m}>{m}</option>)}
             </select>
-            <select className={selectCls} value={modelFilter} onChange={e => setModelFilter(e.target.value)}>
+            <select aria-label="Filter by model" className={selectCls} value={modelFilter} onChange={e => setModelFilter(e.target.value)}>
               <option value="">All models</option>
               {models.map(m => <option key={m} value={m}>{m}</option>)}
             </select>
-            <select className={selectCls} value={calibreFilter} onChange={e => setCalibreFilter(e.target.value)}>
+            <select aria-label="Filter by calibre" className={selectCls} value={calibreFilter} onChange={e => setCalibreFilter(e.target.value)}>
               <option value="">All calibres</option>
               {calibres.map(c => <option key={c} value={c}>{c}</option>)}
             </select>
@@ -342,19 +342,19 @@ function AddPelletForm({ onDone }: { onDone: () => void }) {
       {!showFields && (
         <>
           <div className="grid grid-cols-2 gap-2">
-            <select className={selectCls} value={brandFilter} onChange={e => { setBrandFilter(e.target.value); setModelFilter(''); setSizeFilter('') }}>
+            <select aria-label="Filter by brand" className={selectCls} value={brandFilter} onChange={e => { setBrandFilter(e.target.value); setModelFilter(''); setSizeFilter('') }}>
               <option value="">All brands</option>
               {brands.map(b => <option key={b} value={b}>{b}</option>)}
             </select>
-            <select className={selectCls} value={modelFilter} onChange={e => { setModelFilter(e.target.value); setSizeFilter('') }}>
+            <select aria-label="Filter by model" className={selectCls} value={modelFilter} onChange={e => { setModelFilter(e.target.value); setSizeFilter('') }}>
               <option value="">All models</option>
               {models.map(m => <option key={m} value={m}>{m}</option>)}
             </select>
-            <select className={selectCls} value={calibreFilter} onChange={e => { setCalibreFilter(e.target.value); setSizeFilter('') }}>
+            <select aria-label="Filter by calibre" className={selectCls} value={calibreFilter} onChange={e => { setCalibreFilter(e.target.value); setSizeFilter('') }}>
               <option value="">All calibres</option>
               {calibres.map(c => <option key={c} value={c}>{c}</option>)}
             </select>
-            <select className={selectCls} value={sizeFilter} onChange={e => setSizeFilter(e.target.value)}>
+            <select aria-label="Filter by head size" className={selectCls} value={sizeFilter} onChange={e => setSizeFilter(e.target.value)}>
               <option value="">All sizes</option>
               {sizes.map(s => <option key={s} value={String(s)}>{s.toFixed(2)}mm</option>)}
             </select>

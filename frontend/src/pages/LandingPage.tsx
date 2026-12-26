@@ -513,7 +513,7 @@ export default function LandingPage() {
       <CornerMark className="bottom-5 right-5 text-muted" />
 
       <header className="sticky top-0 z-50 border-b border-subtle bg-nav backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-4 py-3">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:gap-6">
           <Link to="/" aria-label="SUB12 home" className="inline-flex items-center">
             <Sub12BrandLockup variant="compact" />
           </Link>

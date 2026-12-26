@@ -53,7 +53,11 @@ func (h *ScoreCardHandler) QuickCreate(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "event not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to save draft")
+		if errors.Is(err, service.ErrNotLeagueMember) || errors.Is(err, service.ErrNotClubMember) {
+			writeError(w, http.StatusForbidden, err.Error())
+			return
+		}
+		writeInternalError(w, err, "failed to save draft")
 		return
 	}
 	writeJSON(w, http.StatusCreated, card)
@@ -77,15 +81,19 @@ func (h *ScoreCardHandler) Graduate(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		if errors.Is(err, service.ErrMaxSubmissions) {
+		if errors.Is(err, service.ErrMaxSubmissions) || errors.Is(err, service.ErrRoundClosed) {
 			writeError(w, http.StatusConflict, err.Error())
+			return
+		}
+		if errors.Is(err, service.ErrNotLeagueMember) {
+			writeError(w, http.StatusForbidden, err.Error())
 			return
 		}
 		if errors.Is(err, repository.ErrNotFound) {
 			writeError(w, http.StatusNotFound, "score card not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to graduate draft")
+		writeInternalError(w, err, "failed to graduate draft")
 		return
 	}
 	writeJSON(w, http.StatusOK, card)
@@ -111,15 +119,15 @@ func (h *ScoreCardHandler) Create(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		if errors.Is(err, service.ErrMaxSubmissions) {
+		if errors.Is(err, service.ErrMaxSubmissions) || errors.Is(err, service.ErrRoundClosed) {
 			writeError(w, http.StatusConflict, err.Error())
 			return
 		}
-		if errors.Is(err, service.ErrNotLeagueMember) {
+		if errors.Is(err, service.ErrNotLeagueMember) || errors.Is(err, service.ErrNotClubMember) {
 			writeError(w, http.StatusForbidden, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to save score card")
+		writeInternalError(w, err, "failed to save score card")
 		return
 	}
 
@@ -140,7 +148,7 @@ func (h *ScoreCardHandler) List(w http.ResponseWriter, r *http.Request) {
 
 	cards, err := h.svc.ListByUser(r.Context(), userID, limit, offset, scope, leagueID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list score cards")
+		writeInternalError(w, err, "failed to list score cards")
 		return
 	}
 
@@ -160,7 +168,7 @@ func (h *ScoreCardHandler) Get(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "score card not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to fetch score card")
+		writeInternalError(w, err, "failed to fetch score card")
 		return
 	}
 
@@ -178,7 +186,7 @@ func (h *ScoreCardHandler) DraftCount(w http.ResponseWriter, r *http.Request) {
 	}
 	count, err := h.svc.GetDraftCount(r.Context(), userID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to count drafts")
+		writeInternalError(w, err, "failed to count drafts")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]int{"count": count})
@@ -208,7 +216,7 @@ func (h *ScoreCardHandler) UploadImage(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadRequest, "unsupported image type (use JPEG, PNG, or WebP)")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to read image")
+		writeInternalError(w, err, "failed to read image")
 		return
 	}
 
@@ -219,21 +227,21 @@ func (h *ScoreCardHandler) UploadImage(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "score card not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to verify score card")
+		writeInternalError(w, err, "failed to verify score card")
 		return
 	}
 
 	// Store image in database
 	img, err := h.images.Create(r.Context(), userID, data, contentType)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to store image")
+		writeInternalError(w, err, "failed to store image")
 		return
 	}
 
 	// Update card_image_url in DB
 	imageURL := fmt.Sprintf("/api/v1/images/%s", img.ID)
 	if err := h.svc.UpdateImageURL(r.Context(), cardID, userID, imageURL); err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to update score card")
+		writeInternalError(w, err, "failed to update score card")
 		return
 	}
 
@@ -267,14 +275,14 @@ func (h *ScoreCardHandler) Update(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if errors.Is(err, service.ErrEditsLocked) {
-			writeError(w, http.StatusForbidden, "this score card is locked by league policy")
+			writeError(w, http.StatusForbidden, err.Error())
 			return
 		}
 		if errors.Is(err, repository.ErrNotFound) {
 			writeError(w, http.StatusNotFound, "score card not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to update score card")
+		writeInternalError(w, err, "failed to update score card")
 		return
 	}
 
@@ -309,7 +317,7 @@ func (h *ScoreCardHandler) Rotate(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "score card not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to rotate score card image")
+		writeInternalError(w, err, "failed to rotate score card image")
 		return
 	}
 
@@ -328,14 +336,14 @@ func (h *ScoreCardHandler) Delete(w http.ResponseWriter, r *http.Request) {
 
 	if err := h.svc.Delete(r.Context(), id, userID); err != nil {
 		if errors.Is(err, service.ErrEditsLocked) {
-			writeError(w, http.StatusForbidden, "this score card is locked by league policy")
+			writeError(w, http.StatusForbidden, err.Error())
 			return
 		}
 		if errors.Is(err, repository.ErrNotFound) {
 			writeError(w, http.StatusNotFound, "score card not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to delete score card")
+		writeInternalError(w, err, "failed to delete score card")
 		return
 	}
 
@@ -382,7 +390,7 @@ func (h *ScoreCardHandler) SubmitToEvent(w http.ResponseWriter, r *http.Request)
 			writeError(w, http.StatusNotFound, "score card not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to submit score card to event")
+		writeInternalError(w, err, "failed to submit score card to event")
 		return
 	}
 
@@ -417,7 +425,7 @@ func (h *ScoreCardHandler) SubmitToLeague(w http.ResponseWriter, r *http.Request
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		if errors.Is(err, service.ErrMaxSubmissions) {
+		if errors.Is(err, service.ErrMaxSubmissions) || errors.Is(err, service.ErrRoundClosed) {
 			writeError(w, http.StatusConflict, err.Error())
 			return
 		}
@@ -426,14 +434,14 @@ func (h *ScoreCardHandler) SubmitToLeague(w http.ResponseWriter, r *http.Request
 			return
 		}
 		if errors.Is(err, service.ErrEditsLocked) {
-			writeError(w, http.StatusForbidden, "this score card is locked by league policy")
+			writeError(w, http.StatusForbidden, err.Error())
 			return
 		}
 		if errors.Is(err, repository.ErrNotFound) {
 			writeError(w, http.StatusNotFound, "score card not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to submit score card to league")
+		writeInternalError(w, err, "failed to submit score card to league")
 		return
 	}
 

@@ -521,17 +521,22 @@ func (r *ClubRepository) ListMembers(ctx context.Context, clubID string) ([]*mod
 func (r *ClubRepository) GetStandings(ctx context.Context, clubID string) ([]*model.ClubStanding, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT
-			ROW_NUMBER() OVER (ORDER BY MAX(sc.total_score) DESC NULLS LAST, MAX(sc.x_count) DESC NULLS LAST)::int AS rank,
+			ROW_NUMBER() OVER (ORDER BY best.total_score DESC NULLS LAST, best.x_count DESC NULLS LAST)::int AS rank,
 			u.id, u.display_name, u.avatar_url,
-			MAX(sc.total_score)::smallint AS best_score,
-			MAX(sc.x_count)::smallint    AS best_x,
-			COUNT(sc.id)::int            AS card_count
+			best.total_score,
+			best.x_count,
+			COALESCE(best.card_count, 0)::int
 		FROM club_members cm
 		JOIN users u ON u.id = cm.user_id
-		LEFT JOIN score_cards sc ON sc.user_id = cm.user_id AND sc.verification = 'verified'
-			AND (sc.club_id = $1 OR sc.club_id IS NULL)
+		LEFT JOIN LATERAL (
+			SELECT sc.total_score, sc.x_count, COUNT(*) OVER () AS card_count
+			FROM score_cards sc
+			WHERE sc.user_id = cm.user_id AND sc.verification = 'verified' AND NOT sc.is_draft
+			  AND (sc.club_id = $1 OR sc.club_id IS NULL)
+			ORDER BY sc.total_score DESC, sc.x_count DESC
+			LIMIT 1
+		) best ON TRUE
 		WHERE cm.club_id = $1
-		GROUP BY u.id, u.display_name, u.avatar_url
 		ORDER BY rank
 	`, clubID)
 	if err != nil {
@@ -864,23 +869,27 @@ func (r *ClubRepository) AdminDelete(ctx context.Context, id string) error {
 	return nil
 }
 
-// CreateJoinRequest inserts a pending join request for an approval-based club.
-// Returns ErrConflict if the same user already has a pending/approved request.
+// CreateJoinRequest opens a pending join request for an approval-based club. A
+// user only ever has one row per club, so a decided request is reopened rather
+// than refused. Returns ErrConflict when one is already awaiting a decision.
 func (r *ClubRepository) CreateJoinRequest(ctx context.Context, clubID, userID string) (*model.ClubJoinRequest, error) {
 	var req model.ClubJoinRequest
 	err := r.db.QueryRow(ctx, `
 		INSERT INTO club_join_requests (club_id, user_id)
 		VALUES ($1, $2)
+		ON CONFLICT (club_id, user_id) DO UPDATE
+		SET status = 'pending', decided_by = NULL, decided_at = NULL, created_at = NOW()
+		WHERE club_join_requests.status <> 'pending'
 		RETURNING id, club_id, user_id, status, decided_by, decided_at, created_at
 	`, clubID, userID).Scan(
 		&req.ID, &req.ClubID, &req.UserID, &req.Status,
 		&req.DecidedBy, &req.DecidedAt, &req.CreatedAt,
 	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		// The conflicting row is still pending, so DO UPDATE was skipped.
+		return nil, ErrConflict
+	}
 	if err != nil {
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-			return nil, ErrConflict
-		}
 		return nil, fmt.Errorf("create club join request: %w", err)
 	}
 	return &req, nil
@@ -930,16 +939,22 @@ func (r *ClubRepository) ListJoinRequests(ctx context.Context, clubID, status st
 	return items, rows.Err()
 }
 
-// DecideJoinRequest updates a pending join request to approved or rejected.
-// On approval the caller is responsible for inserting the club_members row.
-func (r *ClubRepository) DecideJoinRequest(ctx context.Context, requestID, adminID, decision string) (*model.ClubJoinRequest, error) {
+// DecideJoinRequest settles one of the club's pending join requests and, on
+// approval, adds the requester as a member in the same transaction.
+func (r *ClubRepository) DecideJoinRequest(ctx context.Context, clubID, requestID, adminID, decision string) (*model.ClubJoinRequest, error) {
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("begin tx: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
 	var req model.ClubJoinRequest
-	err := r.db.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		UPDATE club_join_requests
 		SET status = $2, decided_by = $3::uuid, decided_at = NOW()
-		WHERE id = $1 AND status = 'pending'
+		WHERE id = $1 AND club_id = $4 AND status = 'pending'
 		RETURNING id, club_id, user_id, status, decided_by, decided_at, created_at
-	`, requestID, decision, adminID).Scan(
+	`, requestID, decision, adminID, clubID).Scan(
 		&req.ID, &req.ClubID, &req.UserID, &req.Status,
 		&req.DecidedBy, &req.DecidedAt, &req.CreatedAt,
 	)
@@ -948,6 +963,17 @@ func (r *ClubRepository) DecideJoinRequest(ctx context.Context, requestID, admin
 			return nil, ErrNotFound
 		}
 		return nil, fmt.Errorf("decide club join request: %w", err)
+	}
+	if decision == "approved" {
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO club_members (club_id, user_id) VALUES ($1, $2)
+			ON CONFLICT DO NOTHING
+		`, clubID, req.UserID); err != nil {
+			return nil, fmt.Errorf("insert club member after approval: %w", err)
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, fmt.Errorf("commit: %w", err)
 	}
 	return &req, nil
 }

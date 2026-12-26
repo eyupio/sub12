@@ -170,8 +170,9 @@ function GeneralInfoSection({ clubId, club, canManage }: { clubId: string; club:
       {!canManage && <CapabilityNote what="renaming the club or editing its description" />}
 
       <div className="space-y-1.5">
-        <label className={labelCls}>Club Name</label>
+        <label htmlFor="club-settings-club-name" className={labelCls}>Club Name</label>
         <input
+          id="club-settings-club-name"
           type="text"
           value={name}
           onChange={e => setName(e.target.value)}
@@ -182,8 +183,9 @@ function GeneralInfoSection({ clubId, club, canManage }: { clubId: string; club:
       </div>
 
       <div className="space-y-1.5">
-        <label className={labelCls}>Description</label>
+        <label htmlFor="club-settings-description" className={labelCls}>Description</label>
         <textarea
+          id="club-settings-description"
           value={description}
           onChange={e => setDescription(e.target.value)}
           disabled={!canManage}
@@ -1382,7 +1384,7 @@ export default function ClubSettings() {
     <div className="p-4 lg:p-8 space-y-4 lg:space-y-6 max-w-lg lg:max-w-3xl mx-auto pb-24">
       {/* Header */}
       <div className="flex items-center gap-3">
-        <Link to="/clubs/$id" params={{ id }} className="text-muted hover:text-secondary transition-colors">
+        <Link to="/clubs/$id" params={{ id }} aria-label="Back to club" className="text-muted hover:text-secondary transition-colors">
           <ChevronLeft size={20} />
         </Link>
         <h1 className="t-page-title">Club Settings</h1>

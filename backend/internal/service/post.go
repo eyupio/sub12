@@ -13,6 +13,7 @@ var (
 	ErrPostBodyEmpty            = errors.New("post body cannot be empty")
 	ErrPostBodyTooLong          = errors.New("post body exceeds maximum length of 5000 characters")
 	ErrPostDenied               = errors.New("you do not have permission to post here")
+	ErrPostTwoGroups            = errors.New("a post belongs to a league or a club, not both")
 	ErrPostInvalidVisibility    = errors.New("invalid post visibility")
 	ErrPostForbidden            = errors.New("not authorized to moderate this post")
 	ErrPostFlagReasonEmpty      = errors.New("flag reason is required")
@@ -80,6 +81,10 @@ func (s *PostService) Create(ctx context.Context, userID string, input *model.Cr
 	}
 	if err := validatePostAttachments(input.Attachments); err != nil {
 		return nil, err
+	}
+	// Membership is checked for one group, so a post may only name one.
+	if input.LeagueID != nil && input.ClubID != nil {
+		return nil, ErrPostTwoGroups
 	}
 	input.Body = body
 
@@ -277,7 +282,13 @@ func (s *PostService) ListByLeague(ctx context.Context, leagueID, viewerID strin
 			return nil, repository.ErrNotFound
 		}
 	}
-	return s.posts.ListByLeague(ctx, leagueID, limit, offset)
+	isMember := false
+	if viewerID != "" {
+		if isMember, err = s.leagues.IsMember(ctx, leagueID, viewerID); err != nil {
+			return nil, err
+		}
+	}
+	return s.posts.ListByLeague(ctx, league.ID, viewerID, isMember, limit, offset)
 }
 
 // ListByClub returns posts for a club. Private clubs are only visible to
@@ -288,19 +299,10 @@ func (s *PostService) ListByClub(ctx context.Context, clubID, viewerID string, l
 	if err != nil {
 		return nil, err
 	}
-	if club.Type == "private" {
-		if viewerID == "" {
-			return nil, repository.ErrNotFound
-		}
-		isMember, err := s.clubs.IsMember(ctx, clubID, viewerID)
-		if err != nil {
-			return nil, err
-		}
-		if !isMember {
-			return nil, repository.ErrNotFound
-		}
+	if club.Type == "private" && !club.IsMember {
+		return nil, repository.ErrNotFound
 	}
-	return s.posts.ListByClub(ctx, clubID, limit, offset)
+	return s.posts.ListByClub(ctx, club.ID, viewerID, club.IsMember, limit, offset)
 }
 
 // Update edits a post owned by userID. A successful edit also clears any

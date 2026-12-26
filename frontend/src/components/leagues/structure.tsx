@@ -55,6 +55,7 @@ export function FilterRow<T extends string>({
       <div className="lc-search">
         <Search size={14} className="lc-search-icon" />
         <input
+          aria-label={placeholder ?? 'Search'}
           type="search"
           value={search}
           onChange={(e) => onSearch(e.target.value)}

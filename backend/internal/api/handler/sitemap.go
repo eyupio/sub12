@@ -23,7 +23,7 @@ func NewSitemap(svc *service.SitemapService) *SitemapHandler {
 func (h *SitemapHandler) ServeXML(w http.ResponseWriter, r *http.Request) {
 	data, err := h.svc.GenerateXML(r.Context())
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to generate sitemap")
+		writeInternalError(w, err, "failed to generate sitemap")
 		return
 	}
 	w.Header().Set("Content-Type", "application/xml; charset=utf-8")
@@ -61,7 +61,7 @@ func NewAdminSitemap(svc *service.SitemapService) *AdminSitemapHandler {
 func (h *AdminSitemapHandler) Stats(w http.ResponseWriter, r *http.Request) {
 	stats, err := h.svc.Stats(r.Context())
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to fetch sitemap stats")
+		writeInternalError(w, err, "failed to fetch sitemap stats")
 		return
 	}
 	writeJSON(w, http.StatusOK, stats)
@@ -90,7 +90,7 @@ func (h *AdminSitemapHandler) Ping(w http.ResponseWriter, r *http.Request) {
 
 	results, err := h.svc.PingEngines(r.Context(), adminID, input.Engines)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "sitemap ping failed")
+		writeInternalError(w, err, "sitemap ping failed")
 		return
 	}
 	writeJSON(w, http.StatusOK, results)
@@ -103,7 +103,7 @@ func (h *AdminSitemapHandler) ListSubmissions(w http.ResponseWriter, r *http.Req
 
 	subs, total, err := h.svc.ListSubmissions(r.Context(), limit, offset)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list submissions")
+		writeInternalError(w, err, "failed to list submissions")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{

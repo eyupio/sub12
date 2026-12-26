@@ -78,7 +78,7 @@ func (h *LikeHandler) like(w http.ResponseWriter, r *http.Request, targetType st
 			writeError(w, http.StatusBadRequest, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to like")
+		writeInternalError(w, err, "failed to like")
 		return
 	}
 
@@ -96,7 +96,7 @@ func (h *LikeHandler) unlike(w http.ResponseWriter, r *http.Request, targetType 
 
 	removed, err := h.svc.Unlike(r.Context(), userID, targetID, targetType)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to unlike")
+		writeInternalError(w, err, "failed to unlike")
 		return
 	}
 
