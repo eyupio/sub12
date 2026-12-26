@@ -1,6 +1,8 @@
 package middleware_test
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -17,9 +19,27 @@ import (
 
 const testJWTSecret = "test-secret-for-middleware"
 
-func newTestAuth() *service.AuthService {
+// testAuth checks tokens for real and stands in for the account lookup.
+type testAuth struct {
+	*service.AuthService
+	role string // current role, when it differs from the token's
+	err  error  // what the account lookup fails with
+}
+
+func (a testAuth) AuthenticateRequest(_ context.Context, token string) (*service.AuthPrincipal, error) {
+	p, err := a.ValidateAccessToken(token)
+	if err != nil {
+		return nil, err
+	}
+	if a.role != "" {
+		p.Role = a.role
+	}
+	return p, a.err
+}
+
+func newTestAuth() testAuth {
 	// ValidateAccessToken only reads jwtSecret, so repos/redis/emailSender can be nil.
-	return service.NewAuthService(nil, nil, nil, nil, zerolog.Nop(), testJWTSecret, 1, 60, "")
+	return testAuth{AuthService: service.NewAuthService(nil, nil, nil, nil, zerolog.Nop(), testJWTSecret, 1, 60, "")}
 }
 
 func signToken(t *testing.T, secret string, claims jwt.MapClaims, method jwt.SigningMethod) string {
@@ -164,6 +184,29 @@ func TestAuthenticate_DefaultsRoleToUser(t *testing.T) {
 
 	assert.Equal(t, http.StatusOK, rec.Code)
 	assert.Equal(t, "user", seenRole)
+}
+
+// A database outage must not read as "signed out": the client drops its session
+// on a 401.
+func TestAuthenticate_LookupFailureIsNotUnauthorized(t *testing.T) {
+	auth := newTestAuth()
+	auth.err = errors.New("dial error")
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.Header.Set("Authorization", "Bearer "+validToken(t, "user-1", "user"))
+	rec := httptest.NewRecorder()
+	middleware.Authenticate(auth)(noopHandler()).ServeHTTP(rec, req)
+	assert.Equal(t, http.StatusInternalServerError, rec.Code)
+	assert.NotContains(t, rec.Body.String(), "dial")
+}
+
+func TestRequireAdmin_IgnoresAnOutdatedRoleClaim(t *testing.T) {
+	auth := newTestAuth()
+	auth.role = "user"
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.Header.Set("Authorization", "Bearer "+validToken(t, "demoted", "admin"))
+	rec := httptest.NewRecorder()
+	middleware.Authenticate(auth)(middleware.RequireAdmin(noopHandler())).ServeHTTP(rec, req)
+	assert.Equal(t, http.StatusForbidden, rec.Code)
 }
 
 // --- OptionalAuthenticate ---

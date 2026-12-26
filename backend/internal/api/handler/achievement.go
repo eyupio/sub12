@@ -25,7 +25,7 @@ func NewAchievement(svc *service.AchievementService) *AchievementHandler {
 func (h *AchievementHandler) ListDefs(w http.ResponseWriter, r *http.Request) {
 	items, err := h.svc.ListDefs(r.Context())
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to load achievements")
+		writeInternalError(w, err, "failed to load achievements")
 		return
 	}
 	if items == nil {
@@ -44,7 +44,7 @@ func (h *AchievementHandler) ListMine(w http.ResponseWriter, r *http.Request) {
 
 	items, err := h.svc.ListForUser(r.Context(), userID, userID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to load achievements")
+		writeInternalError(w, err, "failed to load achievements")
 		return
 	}
 	if items == nil {
@@ -69,7 +69,7 @@ func (h *AchievementHandler) ListForUser(w http.ResponseWriter, r *http.Request)
 			writeError(w, http.StatusForbidden, "this profile is private")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to load achievements")
+		writeInternalError(w, err, "failed to load achievements")
 		return
 	}
 	if items == nil {

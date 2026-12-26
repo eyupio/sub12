@@ -37,8 +37,14 @@ league, or one whose round filled up, is moved rather than re-shot. The same
   already in so those checks can't be bypassed. Submitting to the round the
   card already sits in is a no-op, not an error.
 - A **draft** can be pointed at a round: that is how the refine flow moves a
-  quick-capture card into a league. The cap and image rules are graduation's
-  job, so a full round never refuses a draft — it just can't graduate there.
+  quick-capture card into a league. The cap, the image rule and whether the
+  round is open are graduation's job, so a full or closed round never refuses a
+  draft — it just can't graduate there. **Membership is not deferred**: even a
+  draft can only name a league or club its owner is in.
+- **A closed round takes no finished cards.** Outside its `opens_at`/`closes_at`
+  window, or in an archived season, `requireRoundOpen` answers 409
+  (`ErrRoundClosed`) on create, submit and graduate. The shooter keeps the card
+  as a draft or moves it elsewhere.
 - A card that **moves between rounds** arrives with no history: the previous
   league's confirmations, community-review request and `score_card_actions`
   audit trail are cleared in the same transaction, and verification restarts.
@@ -48,10 +54,28 @@ league, or one whose round filled up, is moved rather than re-shot. The same
   and the event's image rule — and `PATCH` with `event_participant_id: ""`
   withdraws it again. A league card must be detached before an event can claim
   it, and vice versa; a card never sits in both.
-- **Locked** cards (verified or rejected under `lock_edits_after_verification`)
-  refuse both the detach and the move, the same as any other edit.
+- **Locked** cards (verified or rejected under `lock_edits_after_verification`,
+  and any finished card of a completed or archived event) refuse both the detach
+  and the move, the same as any other edit.
+- **Whoever runs the competition rules on its cards.** League and event cards
+  can't be put to community review, and a confirmation only ever turns a
+  `pending` card into a `verified` one (`VerifyIfPending`), never a rejected one.
 - `frontend/src/utils/cardContext.ts` (`contextChangePlan`) is the single place
   that decides what to send; both call sites just render its plan.
+
+### The feed shows what the viewer could open
+
+`activities.visibility` is a snapshot taken when the row was written, so it is
+not enough to filter on. `feedVisible` and `feedGroupVisible` in
+`repository/activity.go` check the target and its group as they are *now*: a card
+made private, a hidden or deleted post, a private club or league and a muted or
+blocked person drop out of every feed at once. A **private card** linked to a
+club or league stays visible only to its shooter in every feed; that league's
+standings and its moderators' score list still include it.
+
+Posts in a club or league list follow the same rule (`groupPostVisible` mirrors
+`PostService.canViewPost`), and a post belongs to one group at most. A league's
+join code is served to its members and site admins only.
 
 ### Naming a picked location
 

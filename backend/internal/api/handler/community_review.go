@@ -38,6 +38,8 @@ func (h *CommunityReviewHandler) Request(w http.ResponseWriter, r *http.Request)
 			writeError(w, http.StatusForbidden, "not the card owner")
 		case errors.Is(err, service.ErrCardIsLeague):
 			writeError(w, http.StatusUnprocessableEntity, "league cards use league verification")
+		case errors.Is(err, service.ErrCardIsEvent):
+			writeError(w, http.StatusUnprocessableEntity, "event cards are verified by the event's scorers")
 		case errors.Is(err, service.ErrCardIsDraft):
 			writeError(w, http.StatusUnprocessableEntity, "graduate the draft before requesting review")
 		case errors.Is(err, service.ErrCardIsPrivate):
@@ -47,7 +49,7 @@ func (h *CommunityReviewHandler) Request(w http.ResponseWriter, r *http.Request)
 		case errors.Is(err, service.ErrReviewRequestExists):
 			writeError(w, http.StatusConflict, "review request already open")
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to request community review")
+			writeInternalError(w, err, "failed to request community review")
 		}
 		return
 	}
@@ -75,7 +77,7 @@ func (h *CommunityReviewHandler) Cancel(w http.ResponseWriter, r *http.Request) 
 		case errors.Is(err, service.ErrReviewRequestNotFound):
 			writeError(w, http.StatusNotFound, "no open review request")
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to cancel review request")
+			writeInternalError(w, err, "failed to cancel review request")
 		}
 		return
 	}
@@ -105,7 +107,7 @@ func (h *CommunityReviewHandler) Confirm(w http.ResponseWriter, r *http.Request)
 		case errors.Is(err, service.ErrAlreadyConfirmed):
 			writeError(w, http.StatusConflict, "already confirmed this card")
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to confirm card")
+			writeInternalError(w, err, "failed to confirm card")
 		}
 		return
 	}
@@ -127,7 +129,7 @@ func (h *CommunityReviewHandler) Get(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "score card not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to get review status")
+		writeInternalError(w, err, "failed to get review status")
 		return
 	}
 	writeJSON(w, http.StatusOK, resp)

@@ -126,6 +126,12 @@ type mockLeagueRepo struct {
 	submissionCount int
 	adminIDs        []string
 	league          *model.League
+	roundClosed     bool
+	reopenRecorded  bool
+}
+
+func (m *mockLeagueRepo) RoundAcceptsCards(_ context.Context, _ string) (bool, error) {
+	return !m.roundClosed, nil
 }
 
 func (m *mockLeagueRepo) GetConfigByRoundID(_ context.Context, _ string) (*model.LeagueConfig, error) {
@@ -146,7 +152,10 @@ func (m *mockLeagueRepo) IsMember(_ context.Context, _, _ string) (bool, error) 
 func (m *mockLeagueRepo) ListAdminIDs(_ context.Context, _ string) ([]string, error) {
 	return m.adminIDs, nil
 }
-func (m *mockLeagueRepo) RecordOwnerReopen(_ context.Context, _, _ string) error { return nil }
+func (m *mockLeagueRepo) RecordOwnerReopen(_ context.Context, _, _ string) error {
+	m.reopenRecorded = true
+	return nil
+}
 
 func newTestService(repo *mockScoreCardRepo) *ScoreCardService {
 	return &ScoreCardService{cards: repo}
@@ -1092,4 +1101,96 @@ func TestCreateAndUpdate_XOnNonTenIsRejected(t *testing.T) {
 	})
 	assert.ErrorIs(t, err, ErrInvalidCard)
 	assert.False(t, repo.updateCalled)
+}
+
+// --- league and event rules every path must apply ---
+
+func finishedInput(roundID *string) *model.CreateScoreCardInput {
+	return &model.CreateScoreCardInput{
+		ShotAt: "2026-01-01", ShotScores: make([]int16, 25), ShotXs: make([]bool, 25), LeagueRoundID: roundID,
+	}
+}
+
+func TestLeagueSubmission_RefusesNonMembersAndClosedRounds(t *testing.T) {
+	roundID := "round-1"
+	ctx := context.Background()
+	draft := func() *mockScoreCardRepo {
+		return &mockScoreCardRepo{card: &model.ScoreCard{
+			ID: "card1", IsDraft: true, LeagueRoundID: &roundID, ShotScores: make([]int16, 25), ShotXs: make([]bool, 25),
+		}}
+	}
+	finished := func() *mockScoreCardRepo {
+		return &mockScoreCardRepo{card: &model.ScoreCard{ID: "card1", ShotScores: make([]int16, 25), ShotXs: make([]bool, 25)}}
+	}
+
+	for _, tc := range []struct {
+		name   string
+		league *mockLeagueRepo
+		want   error
+	}{
+		{"not a member", &mockLeagueRepo{}, ErrNotLeagueMember},
+		{"round closed", &mockLeagueRepo{isMember: true, roundClosed: true}, ErrRoundClosed},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := &mockScoreCardRepo{}
+			_, err := (&ScoreCardService{cards: repo, leagueRepo: tc.league}).Create(ctx, "u", finishedInput(&roundID))
+			assert.ErrorIs(t, err, tc.want)
+			assert.False(t, repo.createCalled)
+
+			repo = draft()
+			_, err = (&ScoreCardService{cards: repo, leagueRepo: tc.league}).Graduate(ctx, "card1", "u")
+			assert.ErrorIs(t, err, tc.want)
+			assert.False(t, repo.graduateCalled, "the card stays a draft")
+
+			repo = finished()
+			_, err = (&ScoreCardService{cards: repo, leagueRepo: tc.league}).SubmitToLeague(ctx, "card1", "u", roundID)
+			assert.ErrorIs(t, err, tc.want)
+			assert.False(t, repo.submitToLeagueCalled)
+		})
+	}
+}
+
+func TestQuickCreate_DraftRules(t *testing.T) {
+	roundID, clubID := "round-1", "club-1"
+	ctx := context.Background()
+
+	repo := &mockScoreCardRepo{}
+	svc := &ScoreCardService{cards: repo, leagueRepo: &mockLeagueRepo{}}
+	_, err := svc.QuickCreate(ctx, "u", &model.QuickCreateScoreCardInput{LeagueRoundID: &roundID})
+	assert.ErrorIs(t, err, ErrNotLeagueMember)
+
+	svc = &ScoreCardService{cards: repo, clubs: &mockClubRepo{}}
+	_, err = svc.QuickCreate(ctx, "u", &model.QuickCreateScoreCardInput{ClubID: &clubID})
+	assert.ErrorIs(t, err, ErrNotClubMember)
+	assert.False(t, repo.createDraftCalled)
+
+	// A capture is never lost to a closed round; it just can't graduate there.
+	svc = &ScoreCardService{cards: repo, leagueRepo: &mockLeagueRepo{isMember: true, roundClosed: true, league: &model.League{}}}
+	_, err = svc.QuickCreate(ctx, "u", &model.QuickCreateScoreCardInput{LeagueRoundID: &roundID})
+	require.NoError(t, err)
+	assert.True(t, repo.createDraftCalled)
+}
+
+func TestEventLocksCard(t *testing.T) {
+	live := &model.Event{State: model.EventStateLive, LockEditsAfterVerification: true}
+	unlocked := &model.Event{State: model.EventStateLive}
+	complete := &model.Event{State: model.EventStateComplete}
+
+	assert.False(t, eventLocksCard(live, false, false), "pending card, event still running")
+	assert.True(t, eventLocksCard(live, false, true), "ruled on")
+	assert.False(t, eventLocksCard(unlocked, false, true), "the event allows edits after a ruling")
+	assert.True(t, eventLocksCard(complete, false, false), "results are final, even for a card nobody verified")
+	assert.False(t, eventLocksCard(complete, true, false), "a draft never counted")
+}
+
+func TestUpdate_EditingARejectedEventCardIsAudited(t *testing.T) {
+	participant := "participant-1"
+	repo := &mockScoreCardRepo{card: &model.ScoreCard{ID: "card1", Verification: "rejected", EventParticipantID: &participant}}
+	league := &mockLeagueRepo{}
+	svc := &ScoreCardService{cards: repo, leagueRepo: league}
+	_, err := svc.Update(context.Background(), "card1", "u", &model.UpdateScoreCardInput{
+		ShotAt: "2026-01-01", ShotScores: make([]int16, 25), ShotXs: make([]bool, 25),
+	})
+	require.NoError(t, err)
+	assert.True(t, league.reopenRecorded)
 }

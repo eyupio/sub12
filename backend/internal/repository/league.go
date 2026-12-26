@@ -966,6 +966,27 @@ func (r *LeagueRepository) RoundBelongsToLeague(ctx context.Context, roundID, le
 	return exists, nil
 }
 
+// RoundAcceptsCards reports whether cards can be submitted to the round right
+// now: its window is open and its season has not been archived.
+func (r *LeagueRepository) RoundAcceptsCards(ctx context.Context, roundID string) (bool, error) {
+	var open bool
+	err := r.db.QueryRow(ctx, `
+		SELECT s.is_active
+			AND (rd.opens_at IS NULL OR rd.opens_at <= NOW())
+			AND (rd.closes_at IS NULL OR rd.closes_at > NOW())
+		FROM rounds rd
+		JOIN seasons s ON s.id = rd.season_id
+		WHERE rd.id = $1
+	`, roundID).Scan(&open)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, ErrNotFound
+	}
+	if err != nil {
+		return false, fmt.Errorf("round accepts cards: %w", err)
+	}
+	return open, nil
+}
+
 // GetOrCreateDefaultRound returns the round new submissions should land in,
 // creating a default "General" season and "Submissions" round if the league has
 // none. Rounds whose window is currently open win over closed or not-yet-open
@@ -1458,20 +1479,6 @@ func (r *LeagueRepository) ListScoreActions(ctx context.Context, scoreCardID str
 		actions = append(actions, &a)
 	}
 	return actions, rows.Err()
-}
-
-func (r *LeagueRepository) UpdateScoreVerification(ctx context.Context, scoreCardID, status string) error {
-	tag, err := r.db.Exec(ctx,
-		`UPDATE score_cards SET verification = $2::verification_status, updated_at = NOW() WHERE id = $1`,
-		scoreCardID, status,
-	)
-	if err != nil {
-		return fmt.Errorf("update verification: %w", err)
-	}
-	if tag.RowsAffected() == 0 {
-		return ErrNotFound
-	}
-	return nil
 }
 
 // ---------------------------------------------------------------------------

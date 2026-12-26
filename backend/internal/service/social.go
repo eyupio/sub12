@@ -64,6 +64,11 @@ func (s *SocialService) Follow(ctx context.Context, followerID, followingID stri
 
 	// If private profile, create a follow request instead
 	if profile.ProfileVisibility == "private" {
+		if following, err := s.social.IsFollowing(ctx, followerID, followingID); err != nil {
+			return false, false, err
+		} else if following {
+			return true, false, nil
+		}
 		_, err := s.social.CreateFollowRequest(ctx, followerID, followingID)
 		if err != nil {
 			return false, false, err

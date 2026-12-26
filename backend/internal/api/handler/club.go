@@ -54,7 +54,7 @@ func (h *ClubHandler) List(w http.ResponseWriter, r *http.Request) {
 	if code := query.Get("code"); code != "" {
 		club, err := h.svc.LookupByJoinCode(r.Context(), code, viewerID)
 		if err != nil {
-			writeError(w, http.StatusInternalServerError, "failed to look up club")
+			writeInternalError(w, err, "failed to look up club")
 			return
 		}
 		items := []*model.Club{}
@@ -73,7 +73,7 @@ func (h *ClubHandler) List(w http.ResponseWriter, r *http.Request) {
 		RadiusKM:   optionalFloat(query.Get("radius_km")),
 	})
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list clubs")
+		writeInternalError(w, err, "failed to list clubs")
 		return
 	}
 	if clubs == nil {
@@ -91,7 +91,7 @@ func (h *ClubHandler) ListMine(w http.ResponseWriter, r *http.Request) {
 	}
 	clubs, err := h.svc.ListByUser(r.Context(), userID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list my clubs")
+		writeInternalError(w, err, "failed to list my clubs")
 		return
 	}
 	if clubs == nil {
@@ -112,7 +112,7 @@ func (h *ClubHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "club not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to get club")
+		writeInternalError(w, err, "failed to get club")
 		return
 	}
 	writeJSON(w, http.StatusOK, club)
@@ -128,7 +128,7 @@ func (h *ClubHandler) Summary(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "club not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to get club summary")
+		writeInternalError(w, err, "failed to get club summary")
 		return
 	}
 	writeJSON(w, http.StatusOK, summary)
@@ -154,7 +154,7 @@ func (h *ClubHandler) Create(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to create club")
+		writeInternalError(w, err, "failed to create club")
 		return
 	}
 	writeJSON(w, http.StatusCreated, club)
@@ -190,7 +190,7 @@ func (h *ClubHandler) Update(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "club not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to update club")
+		writeInternalError(w, err, "failed to update club")
 		return
 	}
 	writeJSON(w, http.StatusOK, club)
@@ -224,7 +224,7 @@ func (h *ClubHandler) Delete(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "club not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to delete club")
+		writeInternalError(w, err, "failed to delete club")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -242,7 +242,7 @@ func (h *ClubHandler) GetOpeningHours(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "club not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to get opening hours")
+		writeInternalError(w, err, "failed to get opening hours")
 		return
 	}
 	if hours == nil {
@@ -279,7 +279,7 @@ func (h *ClubHandler) ReplaceOpeningHours(w http.ResponseWriter, r *http.Request
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to save opening hours")
+		writeInternalError(w, err, "failed to save opening hours")
 		return
 	}
 	if hours == nil {
@@ -314,7 +314,7 @@ func (h *ClubHandler) RegenerateJoinCode(w http.ResponseWriter, r *http.Request)
 			writeError(w, http.StatusNotFound, "club not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to regenerate join code")
+		writeInternalError(w, err, "failed to regenerate join code")
 		return
 	}
 
@@ -340,7 +340,7 @@ func (h *ClubHandler) Leave(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusConflict, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to leave club")
+		writeInternalError(w, err, "failed to leave club")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -381,7 +381,7 @@ func (h *ClubHandler) UpdateMember(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to update member")
+		writeInternalError(w, err, "failed to update member")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]bool{"updated": true})
@@ -425,7 +425,7 @@ func (h *ClubHandler) Join(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusConflict, "join request already pending")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to join club")
+		writeInternalError(w, err, "failed to join club")
 		return
 	}
 	if pending {
@@ -450,7 +450,7 @@ func (h *ClubHandler) ModeratorPermissions(w http.ResponseWriter, r *http.Reques
 	clubID := chi.URLParam(r, "id")
 	role, err := h.svc.GetMemberRole(r.Context(), clubID, userID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to resolve role")
+		writeInternalError(w, err, "failed to resolve role")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
@@ -474,7 +474,7 @@ func (h *ClubHandler) ListMembers(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "club not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to list members")
+		writeInternalError(w, err, "failed to list members")
 		return
 	}
 	if members == nil {
@@ -494,7 +494,7 @@ func (h *ClubHandler) GetStandings(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "club not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to get standings")
+		writeInternalError(w, err, "failed to get standings")
 		return
 	}
 	if standings == nil {
@@ -520,7 +520,7 @@ func (h *ClubHandler) ListJoinRequests(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusForbidden, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to list join requests")
+		writeInternalError(w, err, "failed to list join requests")
 		return
 	}
 	if requests == nil {
@@ -562,7 +562,7 @@ func (h *ClubHandler) DecideJoinRequest(w http.ResponseWriter, r *http.Request) 
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to decide request")
+		writeInternalError(w, err, "failed to decide request")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"decided": true})
@@ -584,7 +584,7 @@ func (h *ClubHandler) RemoveMember(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusForbidden, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to remove member")
+		writeInternalError(w, err, "failed to remove member")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -602,7 +602,7 @@ func (h *ClubHandler) UploadImage(w http.ResponseWriter, r *http.Request) {
 
 	allowed, err := h.svc.Can(r.Context(), clubID, userID, model.PermManageSettings)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to check permissions")
+		writeInternalError(w, err, "failed to check permissions")
 		return
 	}
 	if !allowed {
@@ -624,13 +624,13 @@ func (h *ClubHandler) UploadImage(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadRequest, "unsupported image type (use JPEG, PNG, or WebP)")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to read image")
+		writeInternalError(w, err, "failed to read image")
 		return
 	}
 
 	img, err := h.images.Create(r.Context(), userID, data, contentType)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to store image")
+		writeInternalError(w, err, "failed to store image")
 		return
 	}
 
@@ -640,7 +640,7 @@ func (h *ClubHandler) UploadImage(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusForbidden, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to update club image")
+		writeInternalError(w, err, "failed to update club image")
 		return
 	}
 
@@ -659,7 +659,7 @@ func (h *ClubHandler) ListLeagues(w http.ResponseWriter, r *http.Request) {
 
 	isMember, err := h.svc.IsMember(r.Context(), clubID, userID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to check membership")
+		writeInternalError(w, err, "failed to check membership")
 		return
 	}
 	if !isMember {
@@ -669,7 +669,7 @@ func (h *ClubHandler) ListLeagues(w http.ResponseWriter, r *http.Request) {
 
 	leagues, err := h.leagues.ListByClub(r.Context(), clubID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list club leagues")
+		writeInternalError(w, err, "failed to list club leagues")
 		return
 	}
 	if leagues == nil {
@@ -705,7 +705,7 @@ func (h *ClubHandler) CreateLeague(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to create league")
+		writeInternalError(w, err, "failed to create league")
 		return
 	}
 

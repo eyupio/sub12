@@ -190,20 +190,16 @@ func (r *SocialRepository) GetProfileVisibility(ctx context.Context, userID stri
 	return vis, nil
 }
 
-// CreateFollowRequest inserts a pending follow request. Idempotent via ON CONFLICT.
+// CreateFollowRequest opens a pending follow request, reopening one that was
+// already decided: the caller is not following (any more), so an accepted row is
+// left over from before an unfollow.
 func (r *SocialRepository) CreateFollowRequest(ctx context.Context, requesterID, targetID string) (*model.FollowRequest, error) {
 	var fr model.FollowRequest
 	err := r.db.QueryRow(ctx, `
 		INSERT INTO follow_requests (requester_id, target_id, status)
 		VALUES ($1, $2, 'pending')
 		ON CONFLICT (requester_id, target_id)
-		DO UPDATE SET status = CASE
-			WHEN follow_requests.status = 'rejected' THEN 'pending'
-			ELSE follow_requests.status
-		END, decided_at = CASE
-			WHEN follow_requests.status = 'rejected' THEN NULL
-			ELSE follow_requests.decided_at
-		END
+		DO UPDATE SET status = 'pending', decided_at = NULL
 		RETURNING id, requester_id, target_id, status, created_at, decided_at
 	`, requesterID, targetID).Scan(
 		&fr.ID, &fr.RequesterID, &fr.TargetID, &fr.Status, &fr.CreatedAt, &fr.DecidedAt,

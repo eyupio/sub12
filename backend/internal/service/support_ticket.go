@@ -148,6 +148,13 @@ func (s *SupportTicketService) GetByID(ctx context.Context, id string, viewerID 
 	if !ok {
 		return nil, ErrNotAdmin
 	}
+	// Asking for internal notes doesn't grant them: the staff route is also
+	// open to league and club moderators, so it can't be gated on the role.
+	if includeInternal {
+		if includeInternal, err = s.isAdminForTicket(ctx, ticket, viewerID); err != nil {
+			return nil, err
+		}
+	}
 	messages, err := s.repo.ListMessages(ctx, id, includeInternal)
 	if err != nil {
 		return nil, err

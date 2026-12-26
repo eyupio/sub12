@@ -44,7 +44,7 @@ func writeAnnouncementError(w http.ResponseWriter, err error, fallback string) {
 		errors.Is(err, service.ErrEventNotFound):
 		writeError(w, http.StatusNotFound, err.Error())
 	default:
-		writeError(w, http.StatusInternalServerError, fallback)
+		writeInternalError(w, err, fallback)
 	}
 }
 

@@ -41,7 +41,7 @@ func (h *AdminSimulationHandler) GetSettings(w http.ResponseWriter, r *http.Requ
 			writeError(w, http.StatusNotFound, "simulation settings not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to fetch simulation settings")
+		writeInternalError(w, err, "failed to fetch simulation settings")
 		return
 	}
 	writeJSON(w, http.StatusOK, settings)
@@ -67,7 +67,7 @@ func (h *AdminSimulationHandler) PatchSettings(w http.ResponseWriter, r *http.Re
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to update simulation settings")
+		writeInternalError(w, err, "failed to update simulation settings")
 		return
 	}
 	writeJSON(w, http.StatusOK, settings)
@@ -77,7 +77,7 @@ func (h *AdminSimulationHandler) PatchSettings(w http.ResponseWriter, r *http.Re
 func (h *AdminSimulationHandler) GetStatus(w http.ResponseWriter, r *http.Request) {
 	status, err := h.svc.Status(r.Context())
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to fetch simulation status")
+		writeInternalError(w, err, "failed to fetch simulation status")
 		return
 	}
 	writeJSON(w, http.StatusOK, status)
@@ -108,7 +108,7 @@ func (h *AdminSimulationHandler) RunNow(w http.ResponseWriter, r *http.Request) 
 
 	performed, counts, err := h.svc.RunNow(r.Context(), n, actorID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to run simulation")
+		writeInternalError(w, err, "failed to run simulation")
 		return
 	}
 	if counts == nil {
@@ -125,7 +125,7 @@ func (h *AdminSimulationHandler) ListPersonas(w http.ResponseWriter, r *http.Req
 	limit, offset := parsePagination(r, 50, 200)
 	personas, total, err := h.svc.ListPersonas(r.Context(), limit, offset)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list simulated personas")
+		writeInternalError(w, err, "failed to list simulated personas")
 		return
 	}
 	if personas == nil {
@@ -156,7 +156,7 @@ func (h *AdminSimulationHandler) DeletePersona(w http.ResponseWriter, r *http.Re
 			writeError(w, http.StatusNotFound, "simulated persona not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to delete simulated persona")
+		writeInternalError(w, err, "failed to delete simulated persona")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -171,7 +171,7 @@ func (h *AdminSimulationHandler) PurgeAll(w http.ResponseWriter, r *http.Request
 	}
 	n, err := h.svc.PurgeAll(r.Context(), actorID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to purge simulated accounts")
+		writeInternalError(w, err, "failed to purge simulated accounts")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"deleted": n})
@@ -194,14 +194,14 @@ func (h *AdminSimulationHandler) Cleanup(w http.ResponseWriter, r *http.Request)
 	if target == 0 {
 		settings, err := h.svc.GetSettings(r.Context())
 		if err != nil {
-			writeError(w, http.StatusInternalServerError, "failed to load simulation settings")
+			writeInternalError(w, err, "failed to load simulation settings")
 			return
 		}
 		target = settings.PersonaCount
 	}
 	deleted, err := h.svc.Cleanup(r.Context(), target, actorID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to cleanup simulated accounts")
+		writeInternalError(w, err, "failed to cleanup simulated accounts")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"deleted": deleted, "target": target})
@@ -212,7 +212,7 @@ func (h *AdminSimulationHandler) ListAudit(w http.ResponseWriter, r *http.Reques
 	limit, offset := parsePagination(r, 50, 200)
 	entries, total, err := h.svc.ListAudit(r.Context(), limit, offset)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list simulation audit log")
+		writeInternalError(w, err, "failed to list simulation audit log")
 		return
 	}
 	if entries == nil {
@@ -254,7 +254,7 @@ func (h *AdminSimulationHandler) PatchPersona(w http.ResponseWriter, r *http.Req
 		case errors.Is(err, service.ErrInvalidSimulationSettings):
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to update simulated persona")
+			writeInternalError(w, err, "failed to update simulated persona")
 		}
 		return
 	}
@@ -285,7 +285,7 @@ func (h *AdminSimulationHandler) UploadPersonaAvatar(w http.ResponseWriter, r *h
 		case errors.Is(err, ErrUnsupportedType):
 			writeError(w, http.StatusBadRequest, "unsupported image type (use JPEG, PNG, or WebP)")
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to read image")
+			writeInternalError(w, err, "failed to read image")
 		}
 		return
 	}
@@ -293,7 +293,7 @@ func (h *AdminSimulationHandler) UploadPersonaAvatar(w http.ResponseWriter, r *h
 	// Store the image owned by the simulated account.
 	img, err := h.images.Create(r.Context(), id, data, contentType)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to store image")
+		writeInternalError(w, err, "failed to store image")
 		return
 	}
 
@@ -304,7 +304,7 @@ func (h *AdminSimulationHandler) UploadPersonaAvatar(w http.ResponseWriter, r *h
 			writeError(w, http.StatusNotFound, "simulated persona not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to update avatar")
+		writeInternalError(w, err, "failed to update avatar")
 		return
 	}
 	writeJSON(w, http.StatusOK, updated)
@@ -329,7 +329,7 @@ func (h *AdminSimulationHandler) DeletePersonaAvatar(w http.ResponseWriter, r *h
 			writeError(w, http.StatusNotFound, "simulated persona not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to remove avatar")
+		writeInternalError(w, err, "failed to remove avatar")
 		return
 	}
 	writeJSON(w, http.StatusOK, updated)
@@ -366,7 +366,7 @@ func (h *AdminSimulationHandler) JoinPersonaToLeague(w http.ResponseWriter, r *h
 		case errors.Is(err, service.ErrLeagueNotFound):
 			writeError(w, http.StatusNotFound, "league not found")
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to join persona to league")
+			writeInternalError(w, err, "failed to join persona to league")
 		}
 		return
 	}
@@ -404,7 +404,7 @@ func (h *AdminSimulationHandler) JoinPersonaToClub(w http.ResponseWriter, r *htt
 		case errors.Is(err, service.ErrClubNotFound):
 			writeError(w, http.StatusNotFound, "club not found")
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to join persona to club")
+			writeInternalError(w, err, "failed to join persona to club")
 		}
 		return
 	}

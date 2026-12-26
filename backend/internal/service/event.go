@@ -50,7 +50,7 @@ const EventArchiveAfter = 30 * 24 * time.Hour
 type ScoreVerificationRepo interface {
 	ConfirmScore(ctx context.Context, scoreCardID, userID string) (*model.ScoreConfirmation, error)
 	GetConfirmationCount(ctx context.Context, scoreCardID string) (int, error)
-	UpdateScoreVerification(ctx context.Context, scoreCardID, status string) error
+	VerifyIfPending(ctx context.Context, scoreCardID string) (bool, error)
 	AmendScore(ctx context.Context, scoreCardID, adminID string, input *model.AmendScoreInput) error
 	RejectScore(ctx context.Context, scoreCardID, adminID string, input *model.RejectScoreInput) error
 	GetScoreCardOwner(ctx context.Context, scoreCardID string) (ownerID, verification string, err error)
@@ -1093,7 +1093,7 @@ func (s *EventService) ConfirmCard(ctx context.Context, slug, scoreCardID, userI
 	if err := s.EnsureCanVerifyEventCard(ctx, ev, userID); err != nil {
 		return err
 	}
-	ownerID, _, err := s.verifyRepo.GetScoreCardOwner(ctx, card.ID)
+	ownerID, verification, err := s.verifyRepo.GetScoreCardOwner(ctx, card.ID)
 	if errors.Is(err, repository.ErrNotFound) {
 		return ErrEventNotFound
 	}
@@ -1102,6 +1102,9 @@ func (s *EventService) ConfirmCard(ctx context.Context, slug, scoreCardID, userI
 	}
 	if ownerID == userID {
 		return fmt.Errorf("%w: cannot confirm your own submission", ErrInvalidEvent)
+	}
+	if verification == "rejected" {
+		return fmt.Errorf("%w: this score has been rejected", ErrInvalidEvent)
 	}
 	if _, err := s.verifyRepo.ConfirmScore(ctx, card.ID, userID); err != nil {
 		if errors.Is(err, repository.ErrConflict) {
@@ -1115,7 +1118,8 @@ func (s *EventService) ConfirmCard(ctx context.Context, slug, scoreCardID, userI
 			return err
 		}
 		if count >= int(ev.RequiredConfirmations) {
-			if err := s.verifyRepo.UpdateScoreVerification(ctx, card.ID, "verified"); err != nil {
+			// Guarded so a rejection landing meanwhile is not overwritten.
+			if _, err := s.verifyRepo.VerifyIfPending(ctx, card.ID); err != nil {
 				return err
 			}
 		}

@@ -168,6 +168,69 @@ func scanActivityViewer(scan func(dest ...any) error) (*model.Activity, error) {
 	return &a, nil
 }
 
+// feedVisible is the rule every feed branch applies. activities.visibility is a
+// snapshot from the moment the row was written, so what the row points at is
+// checked as it stands now: a card since made private, a post since hidden or a
+// test since unshared leaves the feed. A block is symmetric, so neither side
+// sees the other's activity regardless of who blocked whom.
+func feedVisible(viewer string) string {
+	return `
+			  AND a.hidden_at IS NULL
+			  AND a.user_id NOT IN (
+			      SELECT blocker_id FROM user_blocks WHERE blocked_id = ` + viewer + `
+			      UNION
+			      SELECT blocked_id FROM user_blocks WHERE blocker_id = ` + viewer + `
+			      UNION
+			      SELECT muted_id FROM user_mutes WHERE muter_id = ` + viewer + `
+			  )
+			  AND CASE a.target_type
+			      WHEN 'score_card' THEN sc.id IS NOT NULL AND (sc.visibility <> 'private' OR sc.user_id = ` + viewer + `)
+			      WHEN 'post' THEN p.id IS NOT NULL AND p.hidden_at IS NULL
+			      WHEN 'pellet_test' THEN EXISTS (
+			          SELECT 1 FROM pellet_test_sessions pt
+			          WHERE pt.id = a.target_id AND (pt.is_public OR pt.user_id = ` + viewer + `))
+			      WHEN 'event' THEN EXISTS (
+			          SELECT 1 FROM events e
+			          WHERE e.id = a.target_id AND (e.visibility <> 'unlisted' OR a.user_id = ` + viewer + `))
+			      ELSE TRUE
+			  END`
+}
+
+// feedGroupVisible keeps the names of private groups, and of what happens in
+// them, out of the feeds that reach beyond their members. The league and club
+// feeds don't need it: the service has already checked membership there.
+func feedGroupVisible(viewer string) string {
+	inClub := func(clubID string) string {
+		return `EXISTS (SELECT 1 FROM club_members cm WHERE cm.club_id = ` + clubID + ` AND cm.user_id = ` + viewer + `)`
+	}
+	inLeague := func(leagueID string) string {
+		return `EXISTS (SELECT 1 FROM leagues l WHERE l.id = ` + leagueID + ` AND CASE
+			              WHEN l.club_id IS NOT NULL THEN ` + inClub("l.club_id") + `
+			              ELSE l.type = 'public' OR EXISTS (
+			                  SELECT 1 FROM league_members lm WHERE lm.league_id = l.id AND lm.user_id = ` + viewer + `)
+			          END)`
+	}
+	return `
+			  AND (a.user_id = ` + viewer + ` OR CASE a.target_type
+			      WHEN 'club' THEN EXISTS (
+			          SELECT 1 FROM clubs c WHERE c.id = a.target_id AND (c.type = 'public' OR ` + inClub("c.id") + `))
+			      WHEN 'league' THEN ` + inLeague("a.league_id") + `
+			      WHEN 'season' THEN ` + inLeague("a.league_id") + `
+			      WHEN 'round' THEN ` + inLeague("a.league_id") + `
+			      WHEN 'event' THEN EXISTS (
+			          SELECT 1 FROM events e
+			          WHERE e.id = a.target_id AND (e.visibility <> 'club_only' OR ` + inClub("e.club_id") + `))
+			      WHEN 'feature_request' THEN EXISTS (
+			          SELECT 1 FROM feature_requests fr JOIN support_tickets st ON st.id = fr.ticket_id
+			          WHERE fr.id = a.target_id AND CASE st.scope_type
+			              WHEN 'club' THEN ` + inClub("st.scope_id") + `
+			              WHEN 'league' THEN ` + inLeague("st.scope_id") + `
+			              ELSE TRUE
+			          END)
+			      ELSE TRUE
+			  END)`
+}
+
 // GetFeedFiltered returns a paginated activity feed based on the requested filter.
 func (r *ActivityRepository) GetFeedFiltered(ctx context.Context, req model.FeedRequest) ([]*model.Activity, error) {
 	var (
@@ -189,10 +252,6 @@ func (r *ActivityRepository) GetFeedFiltered(ctx context.Context, req model.Feed
 		simFilterForYou = " AND (a.user_id = $1 OR NOT u.is_simulated)"
 	}
 
-	// Every branch below excludes activity in both directions of a block
-	// (blocker_id = viewer and blocked_id = viewer): a block is symmetric, so
-	// neither side should see the other's activity regardless of who blocked
-	// whom.
 	switch req.Filter {
 	case model.FeedPublic:
 		rows, err = r.db.Query(ctx, `
@@ -201,16 +260,9 @@ func (r *ActivityRepository) GetFeedFiltered(ctx context.Context, req model.Feed
 			JOIN users u ON u.id = a.user_id
 			`+activityJoins+`
 			WHERE a.visibility = 'public'
-			  AND a.hidden_at IS NULL
+			  AND (a.target_type <> 'score_card' OR sc.visibility = 'public')
 			  AND u.feed_opt_out = FALSE
-			  AND u.profile_visibility <> 'private'`+simFilter+`
-			  AND (a.target_type <> 'score_card' OR sc.id IS NOT NULL)
-			  AND (a.target_type <> 'post' OR p.id IS NOT NULL)
-			  AND a.user_id NOT IN (
-			      SELECT blocker_id FROM user_blocks WHERE blocked_id = $1
-			      UNION
-			      SELECT blocked_id FROM user_blocks WHERE blocker_id = $1
-			  )
+			  AND u.profile_visibility <> 'private'`+simFilter+feedVisible("$1")+feedGroupVisible("$1")+`
 			  AND ($3 = '' OR a.created_at < $3::timestamptz)
 			ORDER BY a.created_at DESC
 			LIMIT $2
@@ -222,15 +274,7 @@ func (r *ActivityRepository) GetFeedFiltered(ctx context.Context, req model.Feed
 			FROM activities a
 			JOIN users u ON u.id = a.user_id
 			`+activityJoins+`
-			WHERE a.league_id = $1
-			  AND a.hidden_at IS NULL
-			  AND (a.target_type <> 'score_card' OR sc.id IS NOT NULL)
-			  AND (a.target_type <> 'post' OR p.id IS NOT NULL)
-			  AND a.user_id NOT IN (
-			      SELECT blocker_id FROM user_blocks WHERE blocked_id = $2
-			      UNION
-			      SELECT blocked_id FROM user_blocks WHERE blocker_id = $2
-			  )
+			WHERE a.league_id = $1`+feedVisible("$2")+`
 			  AND ($4 = '' OR a.created_at < $4::timestamptz)
 			ORDER BY a.created_at DESC
 			LIMIT $3
@@ -242,15 +286,7 @@ func (r *ActivityRepository) GetFeedFiltered(ctx context.Context, req model.Feed
 			FROM activities a
 			JOIN users u ON u.id = a.user_id
 			`+activityJoins+`
-			WHERE a.club_id = $1
-			  AND a.hidden_at IS NULL
-			  AND (a.target_type <> 'score_card' OR sc.id IS NOT NULL)
-			  AND (a.target_type <> 'post' OR p.id IS NOT NULL)
-			  AND a.user_id NOT IN (
-			      SELECT blocker_id FROM user_blocks WHERE blocked_id = $2
-			      UNION
-			      SELECT blocked_id FROM user_blocks WHERE blocker_id = $2
-			  )
+			WHERE a.club_id = $1`+feedVisible("$2")+`
 			  AND ($4 = '' OR a.created_at < $4::timestamptz)
 			ORDER BY a.created_at DESC
 			LIMIT $3
@@ -266,16 +302,8 @@ func (r *ActivityRepository) GetFeedFiltered(ctx context.Context, req model.Feed
 				SELECT following_id FROM user_follows WHERE follower_id = $1
 				UNION ALL SELECT $1
 			)
-			AND a.hidden_at IS NULL
-			AND a.user_id NOT IN (
-				SELECT blocker_id FROM user_blocks WHERE blocked_id = $1
-				UNION
-				SELECT blocked_id FROM user_blocks WHERE blocker_id = $1
-			)
 			AND (u.feed_opt_out = FALSE OR a.user_id = $1)
-			AND (a.visibility IN ('public', 'followers') OR a.user_id = $1)`+simFilterForYou+`
-			AND (a.target_type <> 'score_card' OR sc.id IS NOT NULL)
-			AND (a.target_type <> 'post' OR p.id IS NOT NULL)
+			AND (a.visibility IN ('public', 'followers') OR a.user_id = $1)`+simFilterForYou+feedVisible("$1")+feedGroupVisible("$1")+`
 			AND ($3 = '' OR a.created_at < $3::timestamptz)
 			ORDER BY a.created_at DESC
 			LIMIT $2

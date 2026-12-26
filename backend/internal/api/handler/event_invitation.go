@@ -51,7 +51,7 @@ func (h *EventInvitationHandler) CreateBatch(w http.ResponseWriter, r *http.Requ
 		case errors.Is(err, service.ErrEventNotJoinable):
 			writeError(w, http.StatusConflict, "event is not in an invitable state")
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to send invitations")
+			writeInternalError(w, err, "failed to send invitations")
 		}
 		return
 	}
@@ -78,7 +78,7 @@ func (h *EventInvitationHandler) List(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, service.ErrNotEventOwner):
 			writeError(w, http.StatusForbidden, "not the event owner")
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to list invitations")
+			writeInternalError(w, err, "failed to list invitations")
 		}
 		return
 	}
@@ -113,7 +113,7 @@ func (h *EventInvitationHandler) PotentialInvitees(w http.ResponseWriter, r *htt
 		case errors.Is(err, service.ErrInvalidEvent):
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to load invitees")
+			writeInternalError(w, err, "failed to load invitees")
 		}
 		return
 	}
@@ -143,7 +143,7 @@ func (h *EventInvitationHandler) Get(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, service.ErrEventForbidden):
 			writeError(w, http.StatusForbidden, "this invitation is for a different account")
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to load invitation")
+			writeInternalError(w, err, "failed to load invitation")
 		}
 		return
 	}
@@ -182,7 +182,7 @@ func (h *EventInvitationHandler) Accept(w http.ResponseWriter, r *http.Request) 
 			writeJSON(w, http.StatusOK, map[string]any{"already_participant": true})
 			return
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to accept invitation")
+			writeInternalError(w, err, "failed to accept invitation")
 		}
 		return
 	}
@@ -210,7 +210,7 @@ func (h *EventInvitationHandler) Decline(w http.ResponseWriter, r *http.Request)
 		case errors.Is(err, service.ErrInvitationDecided):
 			writeError(w, http.StatusConflict, "invitation already decided")
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to decline invitation")
+			writeInternalError(w, err, "failed to decline invitation")
 		}
 		return
 	}

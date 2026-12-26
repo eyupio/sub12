@@ -422,21 +422,14 @@ func (s *ClubService) DecideJoinRequest(ctx context.Context, clubID, requestID, 
 	if err := s.require(ctx, clubID, adminID, model.PermManageMembers); err != nil {
 		return err
 	}
-	req, err := s.repo.DecideJoinRequest(ctx, requestID, adminID, decision)
+	req, err := s.repo.DecideJoinRequest(ctx, clubID, requestID, adminID, decision)
 	if err != nil {
 		if errors.Is(err, repository.ErrNotFound) {
 			return ErrClubNotFound
 		}
 		return err
 	}
-	if req.ClubID != clubID {
-		// Request belongs to a different club; treat as not-found.
-		return ErrClubNotFound
-	}
 	if decision == "approved" {
-		if err := s.repo.Join(ctx, clubID, req.UserID); err != nil {
-			return err
-		}
 		club, clubErr := s.repo.GetByID(ctx, clubID, "")
 		if s.activity != nil {
 			// Skip the activity feed entry entirely if we can't resolve the

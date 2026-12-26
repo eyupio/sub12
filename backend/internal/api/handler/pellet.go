@@ -40,7 +40,7 @@ func (h *PelletHandler) Create(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to create pellet")
+		writeInternalError(w, err, "failed to create pellet")
 		return
 	}
 	writeJSON(w, http.StatusCreated, pellet)
@@ -56,7 +56,7 @@ func (h *PelletHandler) List(w http.ResponseWriter, r *http.Request) {
 	activeOnly := r.URL.Query().Get("all") != "true"
 	pellets, err := h.svc.List(r.Context(), userID, activeOnly)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list pellets")
+		writeInternalError(w, err, "failed to list pellets")
 		return
 	}
 	if pellets == nil {
@@ -84,7 +84,7 @@ func (h *PelletHandler) Update(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "pellet not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to update pellet")
+		writeInternalError(w, err, "failed to update pellet")
 		return
 	}
 	writeJSON(w, http.StatusOK, pellet)
@@ -103,7 +103,7 @@ func (h *PelletHandler) Delete(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "pellet not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to delete pellet")
+		writeInternalError(w, err, "failed to delete pellet")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -133,7 +133,7 @@ func (h *PelletHandler) UploadImage(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadRequest, "unsupported image type (use JPEG, PNG, or WebP)")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to read image")
+		writeInternalError(w, err, "failed to read image")
 		return
 	}
 
@@ -144,20 +144,20 @@ func (h *PelletHandler) UploadImage(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "pellet not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to verify pellet")
+		writeInternalError(w, err, "failed to verify pellet")
 		return
 	}
 
 	img, err := h.images.Create(r.Context(), userID, data, contentType)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to store image")
+		writeInternalError(w, err, "failed to store image")
 		return
 	}
 
 	imageURL := fmt.Sprintf("/api/v1/images/%s", img.ID)
 	pellet, err := h.svc.UpdateImageURL(r.Context(), pelletID, userID, imageURL)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to update pellet")
+		writeInternalError(w, err, "failed to update pellet")
 		return
 	}
 

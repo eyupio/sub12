@@ -33,7 +33,7 @@ func (h *GearShowcaseHandler) Rifle(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "rifle not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to build rifle showcase")
+		writeInternalError(w, err, "failed to build rifle showcase")
 		return
 	}
 	writeJSON(w, http.StatusOK, showcase)
@@ -53,7 +53,7 @@ func (h *GearShowcaseHandler) Pellet(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "pellet not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to build pellet showcase")
+		writeInternalError(w, err, "failed to build pellet showcase")
 		return
 	}
 	writeJSON(w, http.StatusOK, showcase)
@@ -78,7 +78,7 @@ func (h *GearShowcaseHandler) SetOptInAll(w http.ResponseWriter, r *http.Request
 
 	rifles, pellets, err := h.svc.SetComparisonOptInAll(r.Context(), userID, *in.OptIn)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to update gear comparison")
+		writeInternalError(w, err, "failed to update gear comparison")
 		return
 	}
 

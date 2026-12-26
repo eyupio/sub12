@@ -73,7 +73,7 @@ func (h *SupportTicketHandler) UnreadCount(w http.ResponseWriter, r *http.Reques
 	}
 	count, err := h.svc.UnreadCount(r.Context(), userID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to get unread ticket count")
+		writeInternalError(w, err, "failed to get unread ticket count")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"count": count})
@@ -96,7 +96,7 @@ func (h *SupportTicketHandler) Get(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusForbidden, "forbidden")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to load support ticket")
+		writeInternalError(w, err, "failed to load support ticket")
 		return
 	}
 	writeJSON(w, http.StatusOK, item)
@@ -146,7 +146,7 @@ func (h *SupportTicketHandler) Delete(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusForbidden, "forbidden")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to delete support ticket")
+		writeInternalError(w, err, "failed to delete support ticket")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
@@ -193,7 +193,7 @@ func (h *SupportTicketHandler) MarkRead(w http.ResponseWriter, r *http.Request) 
 			writeError(w, http.StatusForbidden, "forbidden")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to mark support ticket read")
+		writeInternalError(w, err, "failed to mark support ticket read")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
@@ -242,7 +242,7 @@ func (h *SupportTicketHandler) AdminGet(w http.ResponseWriter, r *http.Request) 
 			writeError(w, http.StatusForbidden, "forbidden")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to load support ticket")
+		writeInternalError(w, err, "failed to load support ticket")
 		return
 	}
 	writeJSON(w, http.StatusOK, item)
@@ -264,7 +264,7 @@ func (h *SupportTicketHandler) AdminDelete(w http.ResponseWriter, r *http.Reques
 			writeError(w, http.StatusNotFound, "support ticket not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to delete support ticket")
+		writeInternalError(w, err, "failed to delete support ticket")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -349,6 +349,6 @@ func (h *SupportTicketHandler) writeValidationError(w http.ResponseWriter, err e
 		errors.Is(err, service.ErrSupportBodyTooLong):
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
 	default:
-		writeError(w, http.StatusInternalServerError, "support ticket request failed")
+		writeInternalError(w, err, "support ticket request failed")
 	}
 }

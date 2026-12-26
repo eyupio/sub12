@@ -66,9 +66,9 @@ func (m *mockConfirmRepo) ListConfirmations(_ context.Context, _ string) ([]*mod
 func (m *mockConfirmRepo) GetConfirmationCount(_ context.Context, _ string) (int, error) {
 	return m.count, nil
 }
-func (m *mockConfirmRepo) UpdateScoreVerification(_ context.Context, _, status string) error {
-	m.updatedTo = status
-	return nil
+func (m *mockConfirmRepo) VerifyIfPending(_ context.Context, _ string) (bool, error) {
+	m.updatedTo = "verified"
+	return true, nil
 }
 
 type mockCardLookup struct {
@@ -104,6 +104,24 @@ func TestRequestReview_RejectsLeagueCard(t *testing.T) {
 
 	_, err := svc.RequestReview(context.Background(), "card-1", "u1")
 	assert.ErrorIs(t, err, ErrCardIsLeague)
+}
+
+// An event's scorers rule on its cards. Three friends confirming a card they
+// rejected used to put it back in the standings.
+func TestCommunityReview_LeavesEventCardsToTheScorers(t *testing.T) {
+	participant := "participant-1"
+	card := personalCard("u1", "public")
+	card.EventParticipantID = &participant
+
+	svc := newReviewService(&mockReviewRepo{}, &mockCardLookup{card: card}, &mockConfirmRepo{})
+	_, err := svc.RequestReview(context.Background(), "card-1", "u1")
+	assert.ErrorIs(t, err, ErrCardIsEvent)
+
+	confirms := &mockConfirmRepo{ownerID: "u1", count: 3}
+	open := &mockReviewRepo{req: &model.CommunityReviewRequest{Status: "open", RequiredConfirmations: 3}, markVerifiedOK: true}
+	svc = newReviewService(open, &mockCardLookup{card: card}, confirms)
+	assert.ErrorIs(t, svc.ConfirmCard(context.Background(), "card-1", "u2"), ErrReviewRequestNotFound)
+	assert.Empty(t, confirms.updatedTo)
 }
 
 func TestRequestReview_RejectsDraftAndPrivate(t *testing.T) {

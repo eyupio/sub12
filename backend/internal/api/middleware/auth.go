@@ -2,8 +2,11 @@ package middleware
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
+
+	"github.com/rs/zerolog/log"
 
 	"github.com/jnnngs/sub-12/backend/internal/service"
 )
@@ -13,9 +16,15 @@ type contextKey string
 const UserIDKey contextKey = "userID"
 const UserRoleKey contextKey = "userRole"
 
+// Authenticator resolves an access token to the account behind it, returning
+// service.ErrInvalidToken when the caller has to sign in again.
+type Authenticator interface {
+	AuthenticateRequest(ctx context.Context, token string) (*service.AuthPrincipal, error)
+}
+
 // Authenticate validates the Bearer JWT and injects the user ID into the request context.
 // Returns 401 if the token is missing or invalid.
-func Authenticate(auth *service.AuthService) func(http.Handler) http.Handler {
+func Authenticate(auth Authenticator) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			token := bearerToken(r)
@@ -24,7 +33,14 @@ func Authenticate(auth *service.AuthService) func(http.Handler) http.Handler {
 				return
 			}
 
-			principal, err := auth.ValidateAccessToken(token)
+			principal, err := auth.AuthenticateRequest(r.Context(), token)
+			if err != nil && !errors.Is(err, service.ErrInvalidToken) {
+				// Not the caller's fault: a 401 here would sign them out.
+				log.Error().Err(err).Msg("authenticate request")
+				RecordError(w, err)
+				http.Error(w, `{"error":"could not verify the session"}`, http.StatusInternalServerError)
+				return
+			}
 			if err != nil {
 				http.Error(w, `{"error":"invalid or expired token"}`, http.StatusUnauthorized)
 				return
@@ -40,12 +56,12 @@ func Authenticate(auth *service.AuthService) func(http.Handler) http.Handler {
 // OptionalAuthenticate is like Authenticate but does not reject unauthenticated
 // requests. If a valid Bearer token is present the user ID and role are injected
 // into the context; otherwise the request proceeds without them.
-func OptionalAuthenticate(auth *service.AuthService) func(http.Handler) http.Handler {
+func OptionalAuthenticate(auth Authenticator) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			token := bearerToken(r)
 			if token != "" {
-				if principal, err := auth.ValidateAccessToken(token); err == nil {
+				if principal, err := auth.AuthenticateRequest(r.Context(), token); err == nil {
 					ctx := context.WithValue(r.Context(), UserIDKey, principal.UserID)
 					ctx = context.WithValue(ctx, UserRoleKey, principal.Role)
 					r = r.WithContext(ctx)

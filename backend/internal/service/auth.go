@@ -177,8 +177,10 @@ func (s *AuthService) Login(ctx context.Context, email, password string) (*model
 		return nil, nil, "", ErrInvalidCredentials
 	}
 
-	if deleted, err := s.users.IsDeleted(ctx, user.ID); err == nil && deleted {
+	if _, err := s.users.GetActiveRole(ctx, user.ID); errors.Is(err, repository.ErrNotFound) {
 		return nil, nil, "", ErrInvalidCredentials
+	} else if err != nil {
+		return nil, nil, "", err
 	}
 
 	if user.TOTPEnabled {
@@ -286,11 +288,15 @@ func (s *AuthService) ResetPassword(ctx context.Context, token, newPassword stri
 
 // Refresh validates a refresh token and issues a new token pair.
 // New tokens are issued first; the old token is revoked only on success so a
-// Redis/network failure cannot permanently lock the user out.
+// Redis/network failure cannot permanently lock the user out. ErrInvalidToken
+// means the session is over; any other error is a fault worth retrying.
 func (s *AuthService) Refresh(ctx context.Context, refreshToken string) (*TokenPair, error) {
 	userID, err := s.validateRefreshToken(ctx, refreshToken)
-	if err != nil {
+	if errors.Is(err, redis.Nil) {
 		return nil, ErrInvalidToken
+	}
+	if err != nil {
+		return nil, fmt.Errorf("look up refresh token: %w", err)
 	}
 
 	tokens, err := s.issueTokens(ctx, userID)
@@ -376,6 +382,25 @@ func (s *AuthService) ValidateAccessToken(tokenStr string) (*AuthPrincipal, erro
 	return &AuthPrincipal{UserID: sub, Role: role}, nil
 }
 
+// AuthenticateRequest validates an access token and then reads the account as it
+// stands now: a token outlives a demotion or a deletion by up to its full
+// lifetime, so neither its role claim nor its existence can be relied on.
+// Returns ErrInvalidToken when the caller must sign in again.
+func (s *AuthService) AuthenticateRequest(ctx context.Context, tokenStr string) (*AuthPrincipal, error) {
+	principal, err := s.ValidateAccessToken(tokenStr)
+	if err != nil {
+		return nil, err
+	}
+	principal.Role, err = s.users.GetActiveRole(ctx, principal.UserID)
+	if errors.Is(err, repository.ErrNotFound) {
+		return nil, ErrInvalidToken
+	}
+	if err != nil {
+		return nil, err
+	}
+	return principal, nil
+}
+
 // issueChallengeToken mints a short-lived JWT carrying purpose=2fa_challenge.
 // It uses the same HMAC secret as access tokens; the purpose claim is the
 // only thing that distinguishes them, and ValidateAccessToken rejects any
@@ -415,16 +440,21 @@ func (s *AuthService) ValidateChallengeToken(tokenStr string) (string, error) {
 }
 
 func (s *AuthService) issueTokens(ctx context.Context, userID string) (*TokenPair, error) {
+	role, err := s.users.GetActiveRole(ctx, userID)
+	if errors.Is(err, repository.ErrNotFound) {
+		return nil, ErrInvalidToken
+	}
+	if err != nil {
+		return nil, err
+	}
+
 	// Access token (JWT)
 	now := time.Now()
 	claims := jwt.MapClaims{
-		"sub": userID,
-		"iat": now.Unix(),
-		"exp": now.Add(s.jwtExpiry).Unix(),
-	}
-	user, err := s.users.GetByID(ctx, userID)
-	if err == nil && user.Role != "" {
-		claims["role"] = user.Role
+		"sub":  userID,
+		"role": role,
+		"iat":  now.Unix(),
+		"exp":  now.Add(s.jwtExpiry).Unix(),
 	}
 	accessToken, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(s.jwtSecret)
 	if err != nil {

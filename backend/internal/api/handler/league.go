@@ -53,7 +53,7 @@ func (h *LeagueHandler) Create(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to create league")
+		writeInternalError(w, err, "failed to create league")
 		return
 	}
 
@@ -70,7 +70,7 @@ func (h *LeagueHandler) ListMyLeagues(w http.ResponseWriter, r *http.Request) {
 
 	leagues, err := h.svc.ListMyLeagues(r.Context(), userID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list my leagues")
+		writeInternalError(w, err, "failed to list my leagues")
 		return
 	}
 
@@ -87,7 +87,7 @@ func (h *LeagueHandler) List(w http.ResponseWriter, r *http.Request) {
 	if code := r.URL.Query().Get("code"); code != "" {
 		league, err := h.svc.LookupByJoinCode(r.Context(), code)
 		if err != nil {
-			writeError(w, http.StatusInternalServerError, "failed to look up league")
+			writeInternalError(w, err, "failed to look up league")
 			return
 		}
 		items := []*model.League{}
@@ -100,7 +100,7 @@ func (h *LeagueHandler) List(w http.ResponseWriter, r *http.Request) {
 
 	leagues, err := h.svc.ListPublic(r.Context())
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list leagues")
+		writeInternalError(w, err, "failed to list leagues")
 		return
 	}
 
@@ -110,13 +110,9 @@ func (h *LeagueHandler) List(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"items": leagues})
 }
 
-// GET /api/v1/leagues/{id}
+// GET /api/v1/leagues/{id}, where id is the league's UUID or its share slug.
 func (h *LeagueHandler) Get(w http.ResponseWriter, r *http.Request) {
 	leagueID := chi.URLParam(r, "id")
-	if !isUUID(leagueID) {
-		writeInvalidUUIDError(w, "league id")
-		return
-	}
 
 	viewerID, _ := middleware.UserIDFromContext(r.Context())
 	viewerRole, _ := middleware.UserRoleFromContext(r.Context())
@@ -131,7 +127,7 @@ func (h *LeagueHandler) Get(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "league not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to fetch league")
+		writeInternalError(w, err, "failed to fetch league")
 		return
 	}
 
@@ -152,7 +148,7 @@ func (h *LeagueHandler) Summary(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "league not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to get league summary")
+		writeInternalError(w, err, "failed to get league summary")
 		return
 	}
 	writeJSON(w, http.StatusOK, summary)
@@ -200,7 +196,7 @@ func (h *LeagueHandler) Join(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusForbidden, "club membership required to join this league")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to join league")
+		writeInternalError(w, err, "failed to join league")
 		return
 	}
 
@@ -231,7 +227,7 @@ func (h *LeagueHandler) Standings(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "league not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to verify league access")
+		writeInternalError(w, err, "failed to verify league access")
 		return
 	}
 
@@ -241,7 +237,7 @@ func (h *LeagueHandler) Standings(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "league not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to get standings")
+		writeInternalError(w, err, "failed to get standings")
 		return
 	}
 
@@ -275,7 +271,7 @@ func (h *LeagueHandler) GetConfig(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "league not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to verify league access")
+		writeInternalError(w, err, "failed to verify league access")
 		return
 	}
 
@@ -285,7 +281,7 @@ func (h *LeagueHandler) GetConfig(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "league not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to get config")
+		writeInternalError(w, err, "failed to get config")
 		return
 	}
 
@@ -326,7 +322,7 @@ func (h *LeagueHandler) UpdateConfig(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "league not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to update config")
+		writeInternalError(w, err, "failed to update config")
 		return
 	}
 
@@ -367,7 +363,7 @@ func (h *LeagueHandler) CreateSeason(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to create season")
+		writeInternalError(w, err, "failed to create season")
 		return
 	}
 
@@ -395,7 +391,7 @@ func (h *LeagueHandler) ListSeasons(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "league not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to list seasons")
+		writeInternalError(w, err, "failed to list seasons")
 		return
 	}
 
@@ -482,7 +478,7 @@ func writeSeasonError(w http.ResponseWriter, err error, fallback string) {
 	case errors.Is(err, service.ErrInvalidSeason), errors.Is(err, service.ErrInvalidRound):
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
 	default:
-		writeError(w, http.StatusInternalServerError, fallback)
+		writeInternalError(w, err, fallback)
 	}
 }
 
@@ -521,7 +517,7 @@ func (h *LeagueHandler) CreateRound(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to create round")
+		writeInternalError(w, err, "failed to create round")
 		return
 	}
 
@@ -554,7 +550,7 @@ func (h *LeagueHandler) ListRounds(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "league not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to list rounds")
+		writeInternalError(w, err, "failed to list rounds")
 		return
 	}
 
@@ -649,7 +645,7 @@ func (h *LeagueHandler) EnsureDefaultRound(w http.ResponseWriter, r *http.Reques
 			writeError(w, http.StatusNotFound, "league not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to ensure default round")
+		writeInternalError(w, err, "failed to ensure default round")
 		return
 	}
 
@@ -676,7 +672,7 @@ func (h *LeagueHandler) ListScores(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "league not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to verify league access")
+		writeInternalError(w, err, "failed to verify league access")
 		return
 	}
 
@@ -693,7 +689,7 @@ func (h *LeagueHandler) ListScores(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "league not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to list league scores")
+		writeInternalError(w, err, "failed to list league scores")
 		return
 	}
 
@@ -723,7 +719,7 @@ func (h *LeagueHandler) ScoreCounts(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "league not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to verify league access")
+		writeInternalError(w, err, "failed to verify league access")
 		return
 	}
 
@@ -733,7 +729,7 @@ func (h *LeagueHandler) ScoreCounts(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "league not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to count league scores")
+		writeInternalError(w, err, "failed to count league scores")
 		return
 	}
 
@@ -763,7 +759,7 @@ func (h *LeagueHandler) ModeratorPermissions(w http.ResponseWriter, r *http.Requ
 	}
 	role, err := h.svc.GetMemberRole(r.Context(), leagueID, userID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to resolve role")
+		writeInternalError(w, err, "failed to resolve role")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
@@ -791,13 +787,13 @@ func (h *LeagueHandler) ListMembers(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "league not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to verify league access")
+		writeInternalError(w, err, "failed to verify league access")
 		return
 	}
 
 	members, err := h.svc.ListMembersForViewer(r.Context(), leagueID, viewerID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list members")
+		writeInternalError(w, err, "failed to list members")
 		return
 	}
 
@@ -830,7 +826,7 @@ func (h *LeagueHandler) Leave(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusConflict, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to leave league")
+		writeInternalError(w, err, "failed to leave league")
 		return
 	}
 
@@ -865,7 +861,7 @@ func (h *LeagueHandler) RemoveMember(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "member not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to remove member")
+		writeInternalError(w, err, "failed to remove member")
 		return
 	}
 
@@ -915,7 +911,7 @@ func (h *LeagueHandler) UpdateMember(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to update member")
+		writeInternalError(w, err, "failed to update member")
 		return
 	}
 
@@ -947,7 +943,7 @@ func (h *LeagueHandler) ListJoinRequests(w http.ResponseWriter, r *http.Request)
 			writeError(w, http.StatusForbidden, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to list join requests")
+		writeInternalError(w, err, "failed to list join requests")
 		return
 	}
 
@@ -998,7 +994,7 @@ func (h *LeagueHandler) DecideJoinRequest(w http.ResponseWriter, r *http.Request
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to decide request")
+		writeInternalError(w, err, "failed to decide request")
 		return
 	}
 
@@ -1039,7 +1035,7 @@ func (h *LeagueHandler) Update(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "league not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to update league")
+		writeInternalError(w, err, "failed to update league")
 		return
 	}
 
@@ -1066,7 +1062,7 @@ func (h *LeagueHandler) RegenerateJoinCode(w http.ResponseWriter, r *http.Reques
 			writeError(w, http.StatusForbidden, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to regenerate join code")
+		writeInternalError(w, err, "failed to regenerate join code")
 		return
 	}
 
@@ -1105,13 +1101,13 @@ func (h *LeagueHandler) UploadImage(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadRequest, "unsupported image type (use JPEG, PNG, or WebP)")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to read image")
+		writeInternalError(w, err, "failed to read image")
 		return
 	}
 
 	img, err := h.images.Create(r.Context(), userID, data, contentType)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to store image")
+		writeInternalError(w, err, "failed to store image")
 		return
 	}
 
@@ -1122,7 +1118,7 @@ func (h *LeagueHandler) UploadImage(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusForbidden, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to update league image")
+		writeInternalError(w, err, "failed to update league image")
 		return
 	}
 
@@ -1173,7 +1169,7 @@ func (h *LeagueHandler) ConfirmScore(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "score card not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to confirm score")
+		writeInternalError(w, err, "failed to confirm score")
 		return
 	}
 
@@ -1215,7 +1211,7 @@ func (h *LeagueHandler) ReopenScore(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "score card not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to reopen score")
+		writeInternalError(w, err, "failed to reopen score")
 		return
 	}
 
@@ -1246,7 +1242,7 @@ func (h *LeagueHandler) GetScoreAuditTrail(w http.ResponseWriter, r *http.Reques
 			writeError(w, http.StatusNotFound, "score card not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to get audit trail")
+		writeInternalError(w, err, "failed to get audit trail")
 		return
 	}
 
@@ -1297,7 +1293,7 @@ func (h *LeagueHandler) AmendScore(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusConflict, "draft cards cannot be amended")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to amend score")
+		writeInternalError(w, err, "failed to amend score")
 		return
 	}
 
@@ -1339,7 +1335,7 @@ func (h *LeagueHandler) VerifyScore(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "score card not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to verify score")
+		writeInternalError(w, err, "failed to verify score")
 		return
 	}
 
@@ -1384,7 +1380,7 @@ func (h *LeagueHandler) RejectScore(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusConflict, "draft cards cannot be rejected")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to reject score")
+		writeInternalError(w, err, "failed to reject score")
 		return
 	}
 
@@ -1405,7 +1401,7 @@ func (h *LeagueHandler) GetLeagueForScoreCard(w http.ResponseWriter, r *http.Req
 			writeError(w, http.StatusNotFound, "score card is not linked to a league")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to resolve league")
+		writeInternalError(w, err, "failed to resolve league")
 		return
 	}
 

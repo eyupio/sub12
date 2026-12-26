@@ -23,7 +23,7 @@ func NewCategory(svc *service.CategoryService) *CategoryHandler {
 func (h *CategoryHandler) ListPublic(w http.ResponseWriter, r *http.Request) {
 	items, err := h.svc.ListPublic(r.Context())
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list categories")
+		writeInternalError(w, err, "failed to list categories")
 		return
 	}
 	if items == nil {
@@ -36,7 +36,7 @@ func (h *CategoryHandler) ListPublic(w http.ResponseWriter, r *http.Request) {
 func (h *CategoryHandler) AdminList(w http.ResponseWriter, r *http.Request) {
 	items, err := h.svc.AdminList(r.Context())
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list categories")
+		writeInternalError(w, err, "failed to list categories")
 		return
 	}
 	if items == nil {
@@ -62,7 +62,7 @@ func (h *CategoryHandler) AdminCreate(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusConflict, "category slug already in use")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to create category")
+		writeInternalError(w, err, "failed to create category")
 		return
 	}
 	writeJSON(w, http.StatusCreated, cat)
@@ -94,7 +94,7 @@ func (h *CategoryHandler) AdminUpdate(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusConflict, "category slug already in use")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to update category")
+		writeInternalError(w, err, "failed to update category")
 		return
 	}
 	writeJSON(w, http.StatusOK, cat)
@@ -112,7 +112,7 @@ func (h *CategoryHandler) AdminDelete(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "category not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to delete category")
+		writeInternalError(w, err, "failed to delete category")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

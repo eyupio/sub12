@@ -26,7 +26,7 @@ func (h *TwoFactorHandler) Status(w http.ResponseWriter, r *http.Request) {
 	}
 	status, err := h.tf.Status(r.Context(), userID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to load 2fa status")
+		writeInternalError(w, err, "failed to load 2fa status")
 		return
 	}
 	writeJSON(w, http.StatusOK, status)
@@ -47,7 +47,7 @@ func (h *TwoFactorHandler) EnrollBegin(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, repository.ErrNotFound):
 			writeError(w, http.StatusNotFound, "user not found")
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to start enrollment")
+			writeInternalError(w, err, "failed to start enrollment")
 		}
 		return
 	}
@@ -76,7 +76,7 @@ func (h *TwoFactorHandler) EnrollConfirm(w http.ResponseWriter, r *http.Request)
 		case errors.Is(err, service.ErrInvalidTOTP):
 			writeError(w, http.StatusUnauthorized, "invalid verification code")
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to enable two-factor authentication")
+			writeInternalError(w, err, "failed to enable two-factor authentication")
 		}
 		return
 	}
@@ -109,7 +109,7 @@ func (h *TwoFactorHandler) Disable(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, service.ErrTOTPReauthRequired):
 			writeError(w, http.StatusBadRequest, "password or current code is required")
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to disable two-factor authentication")
+			writeInternalError(w, err, "failed to disable two-factor authentication")
 		}
 		return
 	}
@@ -138,7 +138,7 @@ func (h *TwoFactorHandler) RegenerateBackupCodes(w http.ResponseWriter, r *http.
 		case errors.Is(err, service.ErrInvalidTOTP):
 			writeError(w, http.StatusUnauthorized, "invalid verification code")
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to regenerate backup codes")
+			writeInternalError(w, err, "failed to regenerate backup codes")
 		}
 		return
 	}

@@ -30,7 +30,7 @@ func (h *MuteHandler) Mute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.repo.Mute(r.Context(), userID, targetID); err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to mute user")
+		writeInternalError(w, err, "failed to mute user")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]bool{"muted": true})
@@ -45,7 +45,7 @@ func (h *MuteHandler) Unmute(w http.ResponseWriter, r *http.Request) {
 	}
 	targetID := chi.URLParam(r, "id")
 	if err := h.repo.Unmute(r.Context(), userID, targetID); err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to unmute user")
+		writeInternalError(w, err, "failed to unmute user")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]bool{"muted": false})
@@ -60,7 +60,7 @@ func (h *MuteHandler) ListMuted(w http.ResponseWriter, r *http.Request) {
 	}
 	items, err := h.repo.ListMutedWithProfile(r.Context(), userID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list mutes")
+		writeInternalError(w, err, "failed to list mutes")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": items})

@@ -40,7 +40,7 @@ func (h *LocationHandler) Create(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to create location")
+		writeInternalError(w, err, "failed to create location")
 		return
 	}
 	writeJSON(w, http.StatusCreated, loc)
@@ -55,7 +55,7 @@ func (h *LocationHandler) List(w http.ResponseWriter, r *http.Request) {
 	}
 	locs, err := h.svc.List(r.Context(), userID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list locations")
+		writeInternalError(w, err, "failed to list locations")
 		return
 	}
 	if locs == nil {
@@ -78,7 +78,7 @@ func (h *LocationHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "location not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to get location")
+		writeInternalError(w, err, "failed to get location")
 		return
 	}
 	writeJSON(w, http.StatusOK, loc)
@@ -103,7 +103,7 @@ func (h *LocationHandler) Update(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "location not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to update location")
+		writeInternalError(w, err, "failed to update location")
 		return
 	}
 	writeJSON(w, http.StatusOK, loc)
@@ -122,7 +122,7 @@ func (h *LocationHandler) Delete(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "location not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to delete location")
+		writeInternalError(w, err, "failed to delete location")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -152,7 +152,7 @@ func (h *LocationHandler) UploadImage(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadRequest, "unsupported image type (use JPEG, PNG, or WebP)")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to read image")
+		writeInternalError(w, err, "failed to read image")
 		return
 	}
 
@@ -161,20 +161,20 @@ func (h *LocationHandler) UploadImage(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "location not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to verify location")
+		writeInternalError(w, err, "failed to verify location")
 		return
 	}
 
 	img, err := h.images.Create(r.Context(), userID, data, contentType)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to store image")
+		writeInternalError(w, err, "failed to store image")
 		return
 	}
 
 	imageURL := fmt.Sprintf("/api/v1/images/%s", img.ID)
 	loc, err := h.svc.UpdateImageURL(r.Context(), locationID, userID, imageURL)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to update location")
+		writeInternalError(w, err, "failed to update location")
 		return
 	}
 	writeJSON(w, http.StatusOK, loc)

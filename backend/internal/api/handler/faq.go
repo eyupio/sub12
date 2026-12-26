@@ -24,7 +24,7 @@ func NewFAQ(svc *service.FAQService) *FAQHandler {
 func (h *FAQHandler) ListPublic(w http.ResponseWriter, r *http.Request) {
 	items, err := h.svc.List(r.Context(), true)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list faqs")
+		writeInternalError(w, err, "failed to list faqs")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": items})
@@ -39,7 +39,7 @@ func (h *FAQHandler) GetBySlug(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "faq not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to fetch faq")
+		writeInternalError(w, err, "failed to fetch faq")
 		return
 	}
 	if !item.IsPublished {
@@ -53,7 +53,7 @@ func (h *FAQHandler) GetBySlug(w http.ResponseWriter, r *http.Request) {
 func (h *FAQHandler) AdminList(w http.ResponseWriter, r *http.Request) {
 	items, err := h.svc.List(r.Context(), false)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list faqs")
+		writeInternalError(w, err, "failed to list faqs")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": items})
@@ -68,7 +68,7 @@ func (h *FAQHandler) AdminGet(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "faq not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to fetch faq")
+		writeInternalError(w, err, "failed to fetch faq")
 		return
 	}
 	writeJSON(w, http.StatusOK, item)
@@ -94,7 +94,7 @@ func (h *FAQHandler) AdminCreate(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to create faq")
+		writeInternalError(w, err, "failed to create faq")
 		return
 	}
 	writeJSON(w, http.StatusCreated, item)
@@ -123,7 +123,7 @@ func (h *FAQHandler) AdminUpdate(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, service.ErrInvalidFAQ):
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to update faq")
+			writeInternalError(w, err, "failed to update faq")
 		}
 		return
 	}
@@ -145,7 +145,7 @@ func (h *FAQHandler) AdminReorderItems(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.svc.ReorderItems(r.Context(), input.Items, updatedBy); err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to reorder faq items")
+		writeInternalError(w, err, "failed to reorder faq items")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -166,7 +166,7 @@ func (h *FAQHandler) AdminReorderSections(w http.ResponseWriter, r *http.Request
 	}
 
 	if err := h.svc.ReorderSections(r.Context(), input.Sections, updatedBy); err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to reorder faq sections")
+		writeInternalError(w, err, "failed to reorder faq sections")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -180,7 +180,7 @@ func (h *FAQHandler) AdminDelete(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "faq not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to delete faq")
+		writeInternalError(w, err, "failed to delete faq")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

@@ -56,7 +56,7 @@ func (h *CommentHandler) List(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to list comments")
+		writeInternalError(w, err, "failed to list comments")
 		return
 	}
 
@@ -74,7 +74,7 @@ func (h *CommentHandler) ListReplies(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "comment not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to list replies")
+		writeInternalError(w, err, "failed to list replies")
 		return
 	}
 
@@ -103,7 +103,7 @@ func (h *CommentHandler) Reply(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "parent comment not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to find parent comment")
+		writeInternalError(w, err, "failed to find parent comment")
 		return
 	}
 
@@ -146,7 +146,7 @@ func (h *CommentHandler) Update(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "comment not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to update comment")
+		writeInternalError(w, err, "failed to update comment")
 		return
 	}
 
@@ -172,7 +172,7 @@ func (h *CommentHandler) Delete(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "comment not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to delete comment")
+		writeInternalError(w, err, "failed to delete comment")
 		return
 	}
 
@@ -215,7 +215,7 @@ func (h *CommentHandler) ListOnPost(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to list comments")
+		writeInternalError(w, err, "failed to list comments")
 		return
 	}
 
@@ -258,7 +258,7 @@ func (h *CommentHandler) ListOnFeatureRequest(w http.ResponseWriter, r *http.Req
 			writeError(w, http.StatusNotFound, "not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to list comments")
+		writeInternalError(w, err, "failed to list comments")
 		return
 	}
 
@@ -301,7 +301,7 @@ func (h *CommentHandler) ListOnActivity(w http.ResponseWriter, r *http.Request) 
 			writeError(w, http.StatusNotFound, "not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to list comments")
+		writeInternalError(w, err, "failed to list comments")
 		return
 	}
 
@@ -340,7 +340,7 @@ func (h *CommentHandler) Flag(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "comment not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to flag comment")
+		writeInternalError(w, err, "failed to flag comment")
 		return
 	}
 
@@ -366,7 +366,7 @@ func (h *CommentHandler) Unflag(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "comment not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to unflag comment")
+		writeInternalError(w, err, "failed to unflag comment")
 		return
 	}
 
@@ -386,5 +386,5 @@ func (h *CommentHandler) handleCreateError(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusNotFound, "not found")
 		return
 	}
-	writeError(w, http.StatusInternalServerError, "failed to create comment")
+	writeInternalError(w, err, "failed to create comment")
 }

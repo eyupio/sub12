@@ -33,7 +33,7 @@ func (h *BlockHandler) Block(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to block user")
+		writeInternalError(w, err, "failed to block user")
 		return
 	}
 
@@ -55,7 +55,7 @@ func (h *BlockHandler) Unblock(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to unblock user")
+		writeInternalError(w, err, "failed to unblock user")
 		return
 	}
 
@@ -72,7 +72,7 @@ func (h *BlockHandler) ListBlocked(w http.ResponseWriter, r *http.Request) {
 
 	blocks, err := h.svc.ListBlocked(r.Context(), userID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list blocked users")
+		writeInternalError(w, err, "failed to list blocked users")
 		return
 	}
 

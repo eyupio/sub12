@@ -96,6 +96,17 @@ func validatePelletTestImageCaption(caption *string) error {
 	return nil
 }
 
+func (s *PelletTestService) requireOwnGear(ctx context.Context, userID string, rifleID, pelletID *string) error {
+	owns, err := s.repo.OwnsGear(ctx, userID, rifleID, pelletID)
+	if err != nil {
+		return err
+	}
+	if !owns {
+		return fmt.Errorf("%w: choose a rifle and pellet from your own gear", ErrInvalidPelletTest)
+	}
+	return nil
+}
+
 func (s *PelletTestService) Create(ctx context.Context, userID string, in *model.CreatePelletTestSessionInput) (*model.PelletTestSession, error) {
 	if in.RifleID == "" || in.PelletID == "" {
 		return nil, fmt.Errorf("%w: rifle and pellet are required", ErrInvalidPelletTest)
@@ -121,6 +132,9 @@ func (s *PelletTestService) Create(ctx context.Context, userID string, in *model
 		distanceM = in.DistanceValue * yardsToMeters
 	}
 
+	if err := s.requireOwnGear(ctx, userID, &in.RifleID, &in.PelletID); err != nil {
+		return nil, err
+	}
 	session, err := s.repo.Create(ctx, userID, in, distanceM)
 	if err != nil {
 		return nil, err
@@ -171,6 +185,13 @@ func (s *PelletTestService) GetForViewer(ctx context.Context, id, viewerID strin
 			return nil, repository.ErrNotFound
 		}
 	}
+	// Sharing a test shares which gear was used, not the owner's notes on it.
+	if session.Rifle != nil {
+		session.Rifle.TuneNotes = nil
+	}
+	if session.Pellet != nil {
+		session.Pellet.Notes = nil
+	}
 	return session, nil
 }
 
@@ -217,6 +238,9 @@ func (s *PelletTestService) QuickCreate(ctx context.Context, userID string, in *
 		if unit == "yards" {
 			distanceM = distanceM * yardsToMeters
 		}
+	}
+	if err := s.requireOwnGear(ctx, userID, &in.RifleID, &in.PelletID); err != nil {
+		return nil, err
 	}
 	return s.repo.CreateDraft(ctx, userID, in, distanceM)
 }
@@ -270,6 +294,9 @@ func (s *PelletTestService) Update(ctx context.Context, id, userID string, in *m
 		distanceM = &d
 	}
 	if err := validatePelletTestSessionText(in.Location, in.Notes, in.BenchSetup, in.ScopeDetails); err != nil {
+		return nil, err
+	}
+	if err := s.requireOwnGear(ctx, userID, in.RifleID, in.PelletID); err != nil {
 		return nil, err
 	}
 

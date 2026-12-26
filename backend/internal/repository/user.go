@@ -232,17 +232,22 @@ func (r *UserRepository) UpdateEmail(ctx context.Context, id, email string) (*mo
 }
 
 // Search finds users whose display_name prefix-matches query. Private profiles
-// are excluded from prefix matches but still findable by exact display_name.
+// are excluded from prefix matches but still findable by exact display_name,
+// without the details their profile page withholds.
 // Users blocked in either direction relative to viewerID are excluded.
 func (r *UserRepository) Search(ctx context.Context, query, viewerID string, limit int) ([]*model.PublicProfile, error) {
 	if limit <= 0 {
 		limit = 20
 	}
 	rows, err := r.db.Query(ctx, `
-		SELECT id, display_name, coalesce(slug, '') AS slug, bio, location, club, avatar_url,
-		       profile_visibility, show_follower_counts, star_level, created_at
+		SELECT id, display_name, coalesce(slug, '') AS slug,
+		       CASE WHEN profile_visibility <> 'private' THEN bio END,
+		       CASE WHEN profile_visibility <> 'private' THEN location END,
+		       CASE WHEN profile_visibility <> 'private' THEN club END,
+		       avatar_url, profile_visibility, show_follower_counts, star_level, created_at
 		FROM users
-		WHERE LOWER(display_name) LIKE LOWER($1) || '%'
+		WHERE deleted_at IS NULL
+		  AND LOWER(display_name) LIKE LOWER($1) || '%'
 		  AND (profile_visibility <> 'private' OR LOWER(display_name) = LOWER($1))
 		  AND ($2 = ''
 		       OR id NOT IN (
@@ -417,15 +422,24 @@ func (r *UserRepository) Delete(ctx context.Context, id string) error {
 // SoftDelete marks the user as deleted for GDPR-compliant account removal.
 // The row is retained (to preserve referential integrity for score cards,
 // comments, etc.) but the login path rejects the user and public reads
-// treat the profile as absent. Display name is scrubbed to a tombstone.
+// treat the profile as absent. Display name is scrubbed to a tombstone, and the
+// share slugs go with it because they spell out the name.
 func (r *UserRepository) SoftDelete(ctx context.Context, id string) error {
-	ct, err := r.db.Exec(ctx, `
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin tx: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
+	ct, err := tx.Exec(ctx, `
 		UPDATE users
 		SET deleted_at            = NOW(),
 		    deletion_requested_at = COALESCE(deletion_requested_at, NOW()),
 		    email                 = 'deleted-' || id || '@removed.invalid',
 		    password_hash         = NULL,
 		    display_name          = 'Deleted user',
+		    slug                  = NULL,
+		    role                  = 'user',
 		    bio                   = NULL,
 		    location              = NULL,
 		    club                  = NULL,
@@ -441,22 +455,26 @@ func (r *UserRepository) SoftDelete(ctx context.Context, id string) error {
 	if ct.RowsAffected() == 0 {
 		return ErrNotFound
 	}
-	return nil
+	if _, err := tx.Exec(ctx,
+		`DELETE FROM share_slug_aliases WHERE entity_type = $1 AND entity_id = $2`, SlugEntityUser, id,
+	); err != nil {
+		return fmt.Errorf("remove deleted user's slugs: %w", err)
+	}
+	return tx.Commit(ctx)
 }
 
-// IsDeleted reports whether a user has been soft-deleted.
-func (r *UserRepository) IsDeleted(ctx context.Context, id string) (bool, error) {
-	var deleted bool
-	err := r.db.QueryRow(ctx, `
-		SELECT deleted_at IS NOT NULL FROM users WHERE id = $1
-	`, id).Scan(&deleted)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return false, ErrNotFound
-		}
-		return false, fmt.Errorf("is deleted: %w", err)
+// GetActiveRole returns the user's role as it stands now, or ErrNotFound once
+// the account is deleted.
+func (r *UserRepository) GetActiveRole(ctx context.Context, id string) (string, error) {
+	var role string
+	err := r.db.QueryRow(ctx, `SELECT role FROM users WHERE id = $1 AND deleted_at IS NULL`, id).Scan(&role)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", ErrNotFound
 	}
-	return deleted, nil
+	if err != nil {
+		return "", fmt.Errorf("get active role: %w", err)
+	}
+	return role, nil
 }
 
 // CreateExportRequest records that a user requested a copy of their data.
