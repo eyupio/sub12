@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -39,7 +40,7 @@ func (h *AdminBackupHandler) GetSettings(w http.ResponseWriter, r *http.Request)
 			writeError(w, http.StatusNotFound, "backup settings not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to fetch backup settings")
+		writeInternalError(w, err, "failed to fetch backup settings")
 		return
 	}
 	writeJSON(w, http.StatusOK, settings)
@@ -63,7 +64,7 @@ func (h *AdminBackupHandler) PatchSettings(w http.ResponseWriter, r *http.Reques
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to update backup settings")
+		writeInternalError(w, err, "failed to update backup settings")
 		return
 	}
 	writeJSON(w, http.StatusOK, settings)
@@ -87,13 +88,15 @@ func (h *AdminBackupHandler) Run(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}
-	res, err := h.svc.RunBackup(r.Context(), "manual", &uid)
+	ctx, cancel := beginBackupWork(w, r, false)
+	defer cancel()
+	res, err := h.svc.RunBackup(ctx, "manual", &uid)
 	if err != nil {
 		if errors.Is(err, service.ErrNoPassphrase) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, fmt.Sprintf("backup failed: %v", err))
+		writeInternalError(w, err, fmt.Sprintf("backup failed: %v", err))
 		return
 	}
 	writeJSON(w, http.StatusOK, res.Run)
@@ -115,7 +118,7 @@ func (h *AdminBackupHandler) ListRuns(w http.ResponseWriter, r *http.Request) {
 	}
 	runs, total, err := h.repo.ListRuns(r.Context(), limit, offset)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list backup runs")
+		writeInternalError(w, err, "failed to list backup runs")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
@@ -135,10 +138,11 @@ func (h *AdminBackupHandler) DownloadRun(w http.ResponseWriter, r *http.Request)
 			writeError(w, http.StatusNotFound, "backup not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, fmt.Sprintf("failed to open backup: %v", err))
+		writeInternalError(w, err, fmt.Sprintf("failed to open backup: %v", err))
 		return
 	}
 	defer rc.Close()
+	extendBackupRestoreDeadlines(w, false)
 	w.Header().Set("Content-Type", "application/octet-stream")
 	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", run.Filename))
 	if _, err := io.Copy(w, rc); err != nil {
@@ -155,7 +159,7 @@ func (h *AdminBackupHandler) DeleteRun(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "backup not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to delete backup")
+		writeInternalError(w, err, "failed to delete backup")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -167,9 +171,10 @@ func (h *AdminBackupHandler) RestoreFromRun(w http.ResponseWriter, r *http.Reque
 		writeError(w, http.StatusUnprocessableEntity, "missing confirm=true; restore is destructive")
 		return
 	}
-	extendBackupRestoreDeadlines(w, false)
+	ctx, cancel := beginBackupWork(w, r, false)
+	defer cancel()
 	id := chi.URLParam(r, "id")
-	if err := h.svc.RestoreFromRun(r.Context(), id); err != nil {
+	if err := h.svc.RestoreFromRun(ctx, id); err != nil {
 		if errors.Is(err, repository.ErrNotFound) {
 			writeError(w, http.StatusNotFound, "backup not found")
 			return
@@ -178,7 +183,7 @@ func (h *AdminBackupHandler) RestoreFromRun(w http.ResponseWriter, r *http.Reque
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, fmt.Sprintf("restore failed: %v", err))
+		writeInternalError(w, err, fmt.Sprintf("restore failed: %v", err))
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
@@ -190,7 +195,8 @@ func (h *AdminBackupHandler) RestoreFromUpload(w http.ResponseWriter, r *http.Re
 		writeError(w, http.StatusUnprocessableEntity, "missing confirm=true; restore is destructive")
 		return
 	}
-	extendBackupRestoreDeadlines(w, true)
+	ctx, cancel := beginBackupWork(w, r, true)
+	defer cancel()
 	r.Body = http.MaxBytesReader(w, r.Body, backupRestoreMaxRequestBytes)
 	if err := r.ParseMultipartForm(64 << 20); err != nil {
 		var maxBytesErr *http.MaxBytesError
@@ -212,15 +218,23 @@ func (h *AdminBackupHandler) RestoreFromUpload(w http.ResponseWriter, r *http.Re
 		writeError(w, http.StatusRequestEntityTooLarge, "backup file exceeds 512 MiB limit")
 		return
 	}
-	if err := h.svc.RestoreFromReader(r.Context(), file); err != nil {
+	if err := h.svc.RestoreFromReader(ctx, file); err != nil {
 		if errors.Is(err, service.ErrWrongPassphrase) || errors.Is(err, service.ErrInvalidBackupFile) || errors.Is(err, service.ErrNoPassphrase) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeError(w, http.StatusInternalServerError, fmt.Sprintf("restore failed: %v", err))
+		writeInternalError(w, err, fmt.Sprintf("restore failed: %v", err))
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+// beginBackupWork prepares a request for minutes of work: the server's ordinary
+// deadlines are lifted, and the work no longer stops when the browser goes
+// away, because a half-finished dump or restore helps nobody.
+func beginBackupWork(w http.ResponseWriter, r *http.Request, includeRead bool) (context.Context, context.CancelFunc) {
+	extendBackupRestoreDeadlines(w, includeRead)
+	return context.WithTimeout(context.WithoutCancel(r.Context()), backupRestoreTimeout)
 }
 
 func extendBackupRestoreDeadlines(w http.ResponseWriter, includeRead bool) {

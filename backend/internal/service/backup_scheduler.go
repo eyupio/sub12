@@ -38,6 +38,9 @@ func (s *BackupScheduler) Run(ctx context.Context) {
 }
 
 func (s *BackupScheduler) tick(ctx context.Context) {
+	if err := s.repo.FailInterruptedRuns(ctx); err != nil {
+		s.log.Warn().Err(err).Msg("backup scheduler: close interrupted runs")
+	}
 	settings, err := s.repo.GetSettings(ctx)
 	if err != nil {
 		s.log.Warn().Err(err).Msg("backup scheduler: get settings")
