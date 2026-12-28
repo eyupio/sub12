@@ -11,9 +11,9 @@ PR open: changes implemented and locally validated, awaiting CI, review and merg
 ## Current PR
 
 - Branch: `reet/sub12-c2b7c484c4600227bb11e21463cae801`
-- PR: created from this branch against `main` (number filled in below once opened)
+- PR: #686 — https://github.com/eyupio/sub12/pull/686
 - Purpose: parallelise and scope the CI gate, remove duplicate/cold work, and align caches.
-- Status: not yet merged.
+- Status: open, awaiting CI, review and merge.
 
 ## Completed in this PR
 
