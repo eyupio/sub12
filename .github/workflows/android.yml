@@ -99,12 +99,11 @@ jobs:
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
 
       # Gradle User Home (wrapper distribution, dependencies and local build
-      # cache) is restored on pull requests and written only by main, so a
-      # debug APK warms from the full build rather than starting cold.
+      # cache): pull requests restore it read-only, main restores and writes it.
+      # The action's default branch-aware policy handles that; main's release
+      # build warms from the previous run while changed tasks still re-run.
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-        with:
-          cache-write-only: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
 
       - name: Install dependencies
         working-directory: frontend

@@ -90,7 +90,7 @@ Concurrency cancels only superseded pull request runs; pushes to `main` are neve
 
 Builds the Capacitor Android app and publishes the APK for download.
 
-- Gradle User Home is cached with `gradle/actions/setup-gradle`: pull requests restore it read-only and `main` writes it, and `--build-cache` reuses unchanged Capacitor plugin builds
+- Gradle User Home is cached with `gradle/actions/setup-gradle`: pull requests restore it read-only while `main` restores and writes it, and `--build-cache` reuses unchanged Capacitor plugin builds
 - PRs build a **debug** APK and upload it as a workflow artifact
 - Pushes to `main` build a **release** APK and refresh the rolling
   `android-latest` pre-release, giving a stable download URL:

@@ -23,7 +23,7 @@ PR open: changes implemented and locally validated, awaiting CI, review and merg
 - Frontend: coverage produced only on `main`.
 - Docker: PRs read Release-owned BuildKit cache scopes read-only (no per-PR cache writes), no `load: true`; `main` skips the duplicate smoke job because Release builds the same images.
 - Release: cache scopes aligned to `backend`/`frontend`; concurrency queues instead of cancelling in-flight publishes.
-- Android: `gradle/actions/setup-gradle` cache (read-only on PRs, written on `main`) and `--build-cache`.
+- Android: `gradle/actions/setup-gradle` cache (read-only on PRs, restored and written on `main`) and `--build-cache`.
 - Concurrency on `ci.yml`, `android.yml`, `ios.yml`, `release.yml`, `security.yml` no longer cancels default-branch runs.
 - Backend DB tests migrate once per process (`testPool` `sync.Once`) instead of once per test.
 - Updated `docs/claude/ci-pipeline.md`.
