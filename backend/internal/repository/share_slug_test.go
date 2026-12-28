@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -57,6 +58,11 @@ func TestSlugify_TruncatesLongNamesOnACleanBoundary(t *testing.T) {
 // alias retention across renames). Skipped unless a database is configured —
 // CI's backend job provides one.
 
+var (
+	testPoolMigrateOnce sync.Once
+	testPoolMigrateErr  error
+)
+
 func testPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	host := os.Getenv("DB_HOST")
@@ -70,7 +76,12 @@ func testPool(t *testing.T) *pgxpool.Pool {
 	dsn := fmt.Sprintf("postgres://%s:%s@%s:%s/%s?sslmode=disable",
 		os.Getenv("DB_USER"), os.Getenv("DB_PASSWORD"), host, port, os.Getenv("DB_NAME"))
 
-	require.NoError(t, db.Migrate("pgx5://"+dsn[len("postgres://"):]), "migrate test database")
+	// Migrate once per test process rather than once per test; every test in
+	// this package shares the same database and only creates and cleans up rows.
+	testPoolMigrateOnce.Do(func() {
+		testPoolMigrateErr = db.Migrate("pgx5://" + dsn[len("postgres://"):])
+	})
+	require.NoError(t, testPoolMigrateErr, "migrate test database")
 
 	pool, err := pgxpool.New(context.Background(), dsn)
 	require.NoError(t, err)
