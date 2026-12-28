@@ -6,16 +6,22 @@ Shorten the pull request CI gate on `eyupio/sub12` without skipping checks, weak
 
 ## Current phase
 
-PR open: changes implemented and locally validated, awaiting CI, review and merge.
+PR #686 merged. Follow-up handoff-only PR open to record the merge outcome.
 
 ## Current PR
 
-- Branch: `reet/sub12-c2b7c484c4600227bb11e21463cae801`
-- PR: #686 — https://github.com/eyupio/sub12/pull/686
-- Purpose: parallelise and scope the CI gate, remove duplicate/cold work, and align caches.
-- Status: open, awaiting CI, review and merge.
+- Branch: `reet/handoff-686`
+- Purpose: record PR #686's merge outcome in the handoff; no code or CI changes.
+- Status: open until merged.
 
-## Completed in this PR
+## Merged work: PR #686
+
+- Branch: `reet/sub12-c2b7c484c4600227bb11e21463cae801` (deleted on merge)
+- PR: #686 — https://github.com/eyupio/sub12/pull/686
+- Merge commit: `5b285ef24f0200b02305315fa602264ec28e9b6c` (squash merge onto `main`)
+- Merged at: 2026-12-28T09:16:07Z
+
+## Completed in PR #686
 
 - Removed the false `docker` dependency on backend/frontend so image smoke builds run alongside tests.
 - Added `scripts/ci-scope.sh` + `scripts/ci-scope.test.sh` and a hosted `plan` job so PRs run only affected jobs; unknown paths and `main` run everything. Cross-reads mapped: `frontend/nginx.conf`, `frontend/public/robots.txt` trigger backend; test-only changes skip image builds.
@@ -33,9 +39,10 @@ PR open: changes implemented and locally validated, awaiting CI, review and merg
 - `bash scripts/ci-scope.test.sh` — passes (all scope cases incl. moved file, unknown path, non-merge commit, default branch, handoff).
 - `actionlint` — no errors; only expected custom runner-label warnings (`zoomies-linux-x64`, `blacksmith-12vcpu-macos-15`, new `ubuntu-slim` unknown to the local actionlint version).
 - Go, PostgreSQL and Docker are unavailable in this environment, so backend/frontend/Docker suites were not run locally; CI confirmed them:
-  - Run for `523d807`: Plan, Backend (Go), Frontend (React), Docker image smoke tests, Build APK, Build IPA, CodeQL and all Analyze jobs passed.
-  - First-run cold-cache timings on that run: Backend 9m55s (Vet 230s + Test 75s), Frontend 4m32s, Docker 5m36s (backend image cold 299s, frontend cached 5s), Build APK 7m21s, Build IPA 54s. Warm-cache numbers will be measured on subsequent PRs after `main` writes the Go/Gradle/Docker caches.
+  - Run for `449fb43`: Plan, Backend (Go), Frontend (React), Docker image smoke tests, Build APK, Build IPA, CodeQL and all Analyze jobs passed.
+  - Cold-cache timings on that run: Backend 9m29s (Vet 218s + Test 85s + non-race Build 160s), Frontend 4m00s, Docker 6m37s (backend image cold 351s, frontend cached 5s), Build APK 9m14s, Build IPA 52s. These were cold because `main` had not yet written the Go/Gradle/Docker caches and the Zoomies queue added 3–10 minutes of waiting per job. Warm-cache numbers will be measured on subsequent PRs now that `main` runs the save steps.
 - Codex review finding on `android.yml` (`cache-write-only` left main builds cold) was addressed in `523d807` by removing the input and relying on the action's branch-aware default; replied on the PR.
+- No required status checks are configured in the `Protect Main` ruleset; all reported checks passed before merging.
 
 ## Measured baseline (before)
 
@@ -61,12 +68,11 @@ From 20 finished pull request commits (`ci-timings.py --event pull_request`):
 
 ## Next steps
 
-1. Confirm CI checks pass on this PR (including `Plan`, scoped jobs, Android Gradle cache restore and Docker cache reads). Fix any failures and push.
-2. Address review comments and resolve conflicts if any.
-3. Merge when green; record the PR number and merge commit in a follow-up handoff update.
-4. After merge, re-measure with `python3 ci-timings.py --repo eyupio/sub12 --heads 20 --event pull_request --save after.json` once 10+ PRs have run.
-5. No separate project plan file exists in the repository; no further planned work item is defined beyond this PR and the open Dependabot PRs (#680–#685).
+1. Merge this handoff-only follow-up PR once its checks pass.
+2. Confirm the `main` push after #686 saves the Go, Gradle and scoped Docker caches, then re-measure with `python3 ci-timings.py --repo eyupio/sub12 --heads 20 --event pull_request --save after.json` once 10+ PRs have run.
+3. If warm-cache Backend time is still too long, consider whether the non-race `go build` should reuse the race cache or move off the critical path; the cold run spent 160s there.
+4. No separate project plan file exists in the repository; no further planned work item is defined beyond this work and the open Dependabot PRs (#680–#685), which were not modified.
 
 ## Merge outcome
 
-- Not yet merged.
+- PR #686 merged as squash commit `5b285ef24f0200b02305315fa602264ec28e9b6c` on 2026-12-28.
