@@ -30,9 +30,12 @@ PR open: changes implemented and locally validated, awaiting CI, review and merg
 
 ## Validation
 
-- `bash scripts/ci-scope.test.sh` — passes (all scope cases incl. moved file, unknown path, non-merge commit, default branch).
+- `bash scripts/ci-scope.test.sh` — passes (all scope cases incl. moved file, unknown path, non-merge commit, default branch, handoff).
 - `actionlint` — no errors; only expected custom runner-label warnings (`zoomies-linux-x64`, `blacksmith-12vcpu-macos-15`, new `ubuntu-slim` unknown to the local actionlint version).
-- Go, PostgreSQL and Docker are unavailable in this environment, so backend/frontend/Docker suites have not been run locally; CI must confirm them.
+- Go, PostgreSQL and Docker are unavailable in this environment, so backend/frontend/Docker suites were not run locally; CI confirmed them:
+  - Run for `523d807`: Plan, Backend (Go), Frontend (React), Docker image smoke tests, Build APK, Build IPA, CodeQL and all Analyze jobs passed.
+  - First-run cold-cache timings on that run: Backend 9m55s (Vet 230s + Test 75s), Frontend 4m32s, Docker 5m36s (backend image cold 299s, frontend cached 5s), Build APK 7m21s, Build IPA 54s. Warm-cache numbers will be measured on subsequent PRs after `main` writes the Go/Gradle/Docker caches.
+- Codex review finding on `android.yml` (`cache-write-only` left main builds cold) was addressed in `523d807` by removing the input and relying on the action's branch-aware default; replied on the PR.
 
 ## Measured baseline (before)
 

@@ -26,7 +26,7 @@ while IFS= read -r file; do
     backend/*)
       backend=true docker_backend=true ;;
     # Searched: no test, build or image reads these.
-    docs/* | README.md | CONTRIBUTING.md | CHANGELOG.md | SECURITY.md | CODE_OF_CONDUCT.md | LICENSE | e2e/* | landing/* | marketing/* | brand/* | .jules/* | .github/ISSUE_TEMPLATE/* | .github/PULL_REQUEST_TEMPLATE.md | .github/CODEOWNERS | .github/copilot-instructions.md) ;;
+    docs/* | README.md | CONTRIBUTING.md | CHANGELOG.md | SECURITY.md | CODE_OF_CONDUCT.md | LICENSE | handoff.md | e2e/* | landing/* | marketing/* | brand/* | .jules/* | .github/ISSUE_TEMPLATE/* | .github/PULL_REQUEST_TEMPLATE.md | .github/CODEOWNERS | .github/copilot-instructions.md) ;;
     *) everything ;; # workflows, scripts, lockfiles at the root, a new folder
   esac
 done <<<"$files"

@@ -18,6 +18,7 @@ try() { # try "what it is" "the jobs expected" a command that changes files
 add() { mkdir -p "$(dirname "$1")" && echo x >"$1"; }
 
 try "a document" "" add docs/new.md
+try "the handoff" "" add handoff.md
 try "a frontend source file" "frontend docker_frontend" add frontend/src/b.ts
 try "a frontend test" "frontend" add frontend/src/b.test.ts
 try "a frontend test helper" "frontend" add frontend/src/__tests__/helper.ts
