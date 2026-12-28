@@ -33,8 +33,8 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # `contents: write` is needed by one thing only: refreshing the rolling
 # `android-latest` pre-release and attaching APKs to tagged releases. The build
@@ -97,6 +97,13 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+
+      # Gradle User Home (wrapper distribution, dependencies and local build
+      # cache): pull requests restore it read-only, main restores and writes it.
+      # The action's default branch-aware policy handles that; main's release
+      # build warms from the previous run while changed tasks still re-run.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - name: Install dependencies
         working-directory: frontend
@@ -204,7 +211,7 @@ jobs:
           ANDROID_VERSION_NAME: ${{ steps.vars.outputs.version_name }}
         run: |
           chmod +x gradlew
-          ./gradlew ${{ steps.vars.outputs.gradle_task }} --no-daemon --stacktrace
+          ./gradlew ${{ steps.vars.outputs.gradle_task }} --no-daemon --build-cache --stacktrace
 
       - name: Stage APK for upload
         id: stage

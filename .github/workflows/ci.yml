@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  merge_group:
 
 # Nothing in the PR gate writes to the repository. Declaring this explicitly
 # means the workflow's token stays read-only regardless of the org-wide default,
@@ -13,12 +14,38 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  plan:
+    name: Plan
+    # Hosted: a few seconds of git work must not queue behind the self-hosted
+    # jobs it is about to schedule, or take a Zoomies slot from them.
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.scope.outputs.backend }}
+      frontend: ${{ steps.scope.outputs.frontend }}
+      docker_backend: ${{ steps.scope.outputs.docker_backend }}
+      docker_frontend: ${{ steps.scope.outputs.docker_frontend }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2 # the merge commit and its parents, so HEAD^1 is the base
+
+      - name: Test scope rules
+        run: bash scripts/ci-scope.test.sh
+
+      - id: scope
+        run: bash scripts/ci-scope.sh | tee -a "$GITHUB_OUTPUT"
+        shell: bash # with pipefail, which the default shell lacks
+
   backend:
     name: Backend (Go)
+    needs: plan
+    # Not == 'true': an output nobody set (a failed plan) must run the job.
+    if: ${{ !cancelled() && needs.plan.outputs.backend != 'false' }}
     runs-on: zoomies-linux-x64
     timeout-minutes: 30
     defaults:
@@ -55,10 +82,23 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+      - id: go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
+
+      # setup-go's own cache has been evicted by the repository-wide 10 GB limit
+      # (CodeQL and BuildKit fill it). Keep the build cache under its own key,
+      # written on the default branch and only read on pull requests.
+      - name: Restore Go build cache
+        id: go-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ steps.go.outputs.GOCACHE }}
+          key: go-build-${{ runner.os }}-${{ hashFiles('backend/go.mod', 'backend/go.sum') }}
+          restore-keys: |
+            go-build-${{ runner.os }}-
 
       - name: Lint migrations (no duplicate prefixes)
         run: |
@@ -71,17 +111,21 @@ jobs:
             exit 1
           fi
 
+      # -race here makes vet compile dependencies into the same build cache that
+      # the test step needs, instead of compiling everything twice (race and
+      # non-race). Test then skips its own default vet subset with -vet=off.
       - name: Vet
-        run: go vet ./...
+        run: go vet -race ./...
 
       - name: Test
-        run: go test -race -coverprofile=coverage.out ./...
+        run: go test -race -vet=off ${{ github.event_name == 'push' && '-coverprofile=coverage.out' || '' }} ./...
 
       - name: Coverage summary
+        if: github.event_name == 'push'
         run: go tool cover -func=coverage.out | tail -1
 
       - name: Upload backend coverage
-        if: always()
+        if: github.event_name == 'push' && always()
         # Coverage reports are a convenience, not a gate — losing one (e.g. to
         # the org's artifact storage quota) must not fail the build.
         continue-on-error: true
@@ -97,8 +141,17 @@ jobs:
         continue-on-error: true
         run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
+      - name: Save Go build cache
+        if: github.event_name == 'push' && steps.go-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ steps.go.outputs.GOCACHE }}
+          key: go-build-${{ runner.os }}-${{ hashFiles('backend/go.mod', 'backend/go.sum') }}
+
   frontend:
     name: Frontend (React)
+    needs: plan
+    if: ${{ !cancelled() && needs.plan.outputs.frontend != 'false' }}
     runs-on: zoomies-linux-x64
     timeout-minutes: 15
     defaults:
@@ -123,11 +176,11 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Test (with coverage)
-        run: npm run test:coverage
+      - name: Test
+        run: npm run test${{ github.event_name == 'push' && ':coverage' || '' }}
 
       - name: Upload frontend coverage
-        if: always()
+        if: github.event_name == 'push' && always()
         # Coverage reports are a convenience, not a gate — losing one (e.g. to
         # the org's artifact storage quota) must not fail the build.
         continue-on-error: true
@@ -145,9 +198,14 @@ jobs:
 
   docker:
     name: Docker image smoke tests
+    needs: plan
+    # Independent of the backend and frontend test jobs: it builds from source
+    # and reads neither job's output, so it runs beside them. On pushes to main
+    # Release builds the same two images and writes their cache, so this PR
+    # gate does not repeat that work.
+    if: ${{ !cancelled() && github.event_name != 'push' && (needs.plan.outputs.docker_backend != 'false' || needs.plan.outputs.docker_frontend != 'false') }}
     runs-on: zoomies-linux-x64
     timeout-minutes: 50
-    needs: [backend, frontend]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -161,22 +219,23 @@ jobs:
           # between the two build steps, so the default (false) is correct.
           keep-state: false
 
+      # Read-only cache: Release on main writes these scopes, and a pull
+      # request's cache cannot be read by another branch anyway. No load: no
+      # step runs the image, so exporting it into the Docker daemon is wasted.
       - name: Build backend image
+        if: ${{ !cancelled() && needs.plan.outputs.docker_backend != 'false' }}
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: ./backend
           push: false
-          load: true
           tags: sub12-backend:ci
           cache-from: type=gha,scope=backend
-          cache-to: type=gha,mode=max,scope=backend
 
       - name: Build frontend image
+        if: ${{ !cancelled() && needs.plan.outputs.docker_frontend != 'false' }}
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: ./frontend
           push: false
-          load: true
           tags: sub12-frontend:ci
           cache-from: type=gha,scope=frontend
-          cache-to: type=gha,mode=max,scope=frontend

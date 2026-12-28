@@ -73,16 +73,24 @@ described under "Security scanning").
 
 ### ci.yml (push/PR to `main`)
 
-1. **Backend:** Migration lint (duplicate check) → `go vet` → `go test -race` → `go build`
+1. **Plan:** `scripts/ci-scope.sh` maps changed paths (on pull requests only) to the jobs below; anything it does not recognise, and every push to `main`, runs everything. `scripts/ci-scope.test.sh` checks the rules. The plan runs on a GitHub-hosted `ubuntu-slim` runner so it never queues for a Zoomies slot. Cross-reads are part of the map: backend tests read `frontend/nginx.conf` and `frontend/public/robots.txt`, and changed test files do not trigger image builds.
+2. **Backend:** Migration lint (duplicate check) → `go vet -race` → `go test -race -vet=off` → `go build`
    - Runs against a PostgreSQL 16 service container
-2. **Frontend:** `npm ci` → type check → lint → test → build
+   - `go vet -race` shares the race build cache with the test step, so dependencies compile once instead of twice
+   - Coverage is produced and uploaded only on pushes to `main`; pull requests run the suite without coverage instrumentation
+   - The Go build cache is saved on `main` and restored read-only on pull requests (separate from setup-go's own cache, which is evicted by the repository-wide 10 GB Actions cache limit)
+3. **Frontend:** `npm ci` → type check → lint → test → build
    - Node.js 26
-3. **Docker:** Smoke-test image builds for both services (depends on backend + frontend jobs)
+   - Coverage is produced and uploaded only on pushes to `main`
+4. **Docker:** Smoke-test image builds for the affected services, in parallel with backend and frontend (it reads neither job's output). Pull requests read the Release-owned BuildKit cache (`scope=backend` / `scope=frontend`) without writing it; pushes to `main` skip this job because `release.yml` builds the same images there.
+
+Concurrency cancels only superseded pull request runs; pushes to `main` are never cancelled.
 
 ### android.yml (PR / push to `main` / tag `v*` / manual)
 
 Builds the Capacitor Android app and publishes the APK for download.
 
+- Gradle User Home is cached with `gradle/actions/setup-gradle`: pull requests restore it read-only while `main` restores and writes it, and `--build-cache` reuses unchanged Capacitor plugin builds
 - PRs build a **debug** APK and upload it as a workflow artifact
 - Pushes to `main` build a **release** APK and refresh the rolling
   `android-latest` pre-release, giving a stable download URL:
@@ -149,7 +157,8 @@ Other configuration:
 
 - Builds and pushes backend + frontend Docker images to GHCR
 - Tags: `sha-<commit>` + `latest`
-- Uses Docker Buildx with GitHub Actions cache
+- Uses Docker Buildx with GitHub Actions cache, scoped `backend` / `frontend` so pull request smoke builds restore what main built
+- Runs queue on `main` rather than cancelling an in-flight publish
 
 ### e2e.yml (manual only)
 
