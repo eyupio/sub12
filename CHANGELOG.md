@@ -132,7 +132,7 @@ APK tracks the rolling `android-latest` pre-release.
 
 ## [0.1.0]
 
-The app as first published. See [README.md](README.md#features) for the full
+The app as first published. See [README.md](README.md#what-it-does) for the full
 feature surface; in outline:
 
 ### Added

@@ -159,7 +159,7 @@ at its most representative moment via `demo.saveMoment()` (Playwright's
 bundled ffmpeg can only encode VP8, so poster frames can't be extracted from
 the webm afterwards).
 
-Each demo spec seeds its own data through the API (see `e2e/demos/setup.ts`)
+Each demo spec seeds its own data through the API (see `e2e/demos/seed.ts`)
 under the dedicated `demo@sub12.local` account, and tears the account's
 content down afterwards, so recordings are repeatable and never show stale
 state.
