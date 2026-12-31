@@ -198,8 +198,10 @@ export default function AdminSupportInbox() {
                         type="button"
                         className="inline-flex items-center gap-1 rounded-md border border-subtle px-2 py-1.5 text-xs text-[var(--error-text)] hover:bg-[color:var(--surface-2)]"
                         onClick={() => setDeletingFeatureId(feature.id)}
+                        aria-label={`Delete ${feature.title}`}
+                        title="Delete"
                       >
-                        <Trash2 size={12} />
+                        <Trash2 size={12} aria-hidden="true" />
                       </button>
                     </>
                   )}
