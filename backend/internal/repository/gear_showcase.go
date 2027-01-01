@@ -70,36 +70,15 @@ func simExclusion(alias string, exclude bool) string {
 	return fmt.Sprintf(" AND NOT EXISTS (SELECT 1 FROM users su WHERE su.id = %s.user_id AND su.is_simulated)", alias)
 }
 
-// ── Personal ─────────────────────────────────────────────────────────────────
+// ── Personal: rifle ─────────────────────────────────────────────────────────
 
-// GetRiflePersonal returns the owner's aggregate record with one rifle.
+// GetRiflePersonal returns the owner's aggregate record with one rifle,
+// combining score-card totals with pellet-test group figures.
 func (r *GearShowcaseRepository) GetRiflePersonal(ctx context.Context, rifleID, userID string) (*model.GearPersonalStats, error) {
-	s, err := r.getPersonal(ctx, "rifle_id", rifleID, userID)
-	if err != nil {
-		return nil, fmt.Errorf("get rifle personal stats: %w", err)
-	}
-	return s, nil
-}
-
-// GetPelletPersonal returns the owner's aggregate record with one pellet.
-func (r *GearShowcaseRepository) GetPelletPersonal(ctx context.Context, pelletID, userID string) (*model.GearPersonalStats, error) {
-	s, err := r.getPersonal(ctx, "pellet_id", pelletID, userID)
-	if err != nil {
-		return nil, fmt.Errorf("get pellet personal stats: %w", err)
-	}
-	return s, nil
-}
-
-// getPersonal combines score-card totals with pellet-test group figures. Rifles
-// and pellets share it so a figure means the same thing on both detail pages.
-// column must be "rifle_id" or "pellet_id" — callers pass a literal.
-func (r *GearShowcaseRepository) getPersonal(ctx context.Context, column, gearID, userID string) (*model.GearPersonalStats, error) {
-	gearCol := gearColumn(column)
-	var s model.GearPersonalStats
-	err := r.db.QueryRow(ctx, `
+	s, err := scanGearPersonal(r.db.QueryRow(ctx, `
 		WITH cards AS (
 			SELECT * FROM score_cards
-			WHERE `+gearCol+` = $1 AND user_id = $2 AND is_draft = FALSE
+			WHERE rifle_id = $1 AND user_id = $2 AND is_draft = FALSE
 		)
 		SELECT
 			(SELECT COUNT(*)::int FROM cards),
@@ -117,14 +96,63 @@ func (r *GearShowcaseRepository) getPersonal(ctx context.Context, column, gearID
 			(SELECT COUNT(DISTINCT shot_at)::int FROM cards),
 			(SELECT COALESCE(SUM((SELECT COUNT(*) FROM UNNEST(shot_scores) v WHERE v = 10)), 0)::int FROM cards),
 			(SELECT COUNT(*)::int FROM pellet_test_sessions
-			  WHERE `+gearCol+` = $1 AND user_id = $2 AND is_draft = FALSE),
+			  WHERE rifle_id = $1 AND user_id = $2 AND is_draft = FALSE),
 			(SELECT COALESCE(SUM(group_count), 0)::int FROM pellet_test_sessions
-			  WHERE `+gearCol+` = $1 AND user_id = $2 AND is_draft = FALSE),
+			  WHERE rifle_id = $1 AND user_id = $2 AND is_draft = FALSE),
 			(SELECT ROUND(MIN(best_group_size_mm)::numeric, 2) FROM pellet_test_sessions
-			  WHERE `+gearCol+` = $1 AND user_id = $2 AND is_draft = FALSE AND group_count > 0),
+			  WHERE rifle_id = $1 AND user_id = $2 AND is_draft = FALSE AND group_count > 0),
 			(SELECT ROUND(AVG(average_group_size_mm)::numeric, 2) FROM pellet_test_sessions
-			  WHERE `+gearCol+` = $1 AND user_id = $2 AND is_draft = FALSE AND group_count > 0)
-	`, gearID, userID).Scan(
+			  WHERE rifle_id = $1 AND user_id = $2 AND is_draft = FALSE AND group_count > 0)
+	`, rifleID, userID))
+	if err != nil {
+		return nil, fmt.Errorf("get rifle personal stats: %w", err)
+	}
+	return s, nil
+}
+
+// GetPelletPersonal mirrors GetRiflePersonal for a pellet.
+func (r *GearShowcaseRepository) GetPelletPersonal(ctx context.Context, pelletID, userID string) (*model.GearPersonalStats, error) {
+	s, err := scanGearPersonal(r.db.QueryRow(ctx, `
+		WITH cards AS (
+			SELECT * FROM score_cards
+			WHERE pellet_id = $1 AND user_id = $2 AND is_draft = FALSE
+		)
+		SELECT
+			(SELECT COUNT(*)::int FROM cards),
+			(SELECT COALESCE(SUM(COALESCE(ARRAY_LENGTH(shot_scores, 1), 0)), 0)::int FROM cards),
+			(SELECT MAX(total_score)::int FROM cards),
+			(SELECT MAX(x_count)::int FROM cards),
+			(SELECT id::text FROM cards ORDER BY total_score DESC, x_count DESC, shot_at DESC LIMIT 1),
+			(SELECT ROUND(AVG(total_score)::numeric, 2) FROM cards),
+			(SELECT ROUND(AVG(x_count)::numeric, 2) FROM cards),
+			(SELECT ROUND(COALESCE(STDDEV_POP(total_score), 0)::numeric, 2) FROM cards),
+			(SELECT ROUND(AVG(total_score)::numeric, 2) FROM
+				(SELECT total_score FROM cards ORDER BY shot_at DESC, created_at DESC LIMIT 10) recent),
+			(SELECT MIN(shot_at)::text FROM cards),
+			(SELECT MAX(shot_at)::text FROM cards),
+			(SELECT COUNT(DISTINCT shot_at)::int FROM cards),
+			(SELECT COALESCE(SUM((SELECT COUNT(*) FROM UNNEST(shot_scores) v WHERE v = 10)), 0)::int FROM cards),
+			(SELECT COUNT(*)::int FROM pellet_test_sessions
+			  WHERE pellet_id = $1 AND user_id = $2 AND is_draft = FALSE),
+			(SELECT COALESCE(SUM(group_count), 0)::int FROM pellet_test_sessions
+			  WHERE pellet_id = $1 AND user_id = $2 AND is_draft = FALSE),
+			(SELECT ROUND(MIN(best_group_size_mm)::numeric, 2) FROM pellet_test_sessions
+			  WHERE pellet_id = $1 AND user_id = $2 AND is_draft = FALSE AND group_count > 0),
+			(SELECT ROUND(AVG(average_group_size_mm)::numeric, 2) FROM pellet_test_sessions
+			  WHERE pellet_id = $1 AND user_id = $2 AND is_draft = FALSE AND group_count > 0)
+	`, pelletID, userID))
+	if err != nil {
+		return nil, fmt.Errorf("get pellet personal stats: %w", err)
+	}
+	return s, nil
+}
+
+// scanGearPersonal reads the one row GetRiflePersonal and GetPelletPersonal
+// select. The targets are matched by position, so both queries must list their
+// columns in this order.
+func scanGearPersonal(row pgx.Row) (*model.GearPersonalStats, error) {
+	var s model.GearPersonalStats
+	err := row.Scan(
 		&s.CardCount, &s.ShotsFired, &s.BestScore, &s.BestXCount, &s.BestCardID,
 		&s.AvgScore, &s.AvgXCount, &s.StdDev, &s.Rolling10Avg,
 		&s.FirstUsed, &s.LastUsed, &s.ActiveDays, &s.PerfectShots,
