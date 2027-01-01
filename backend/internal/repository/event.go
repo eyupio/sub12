@@ -891,8 +891,7 @@ func (r *EventRepository) Standings(ctx context.Context, eventID string, rules m
 					GROUP BY result
 				 ) c),
 				'{}'::jsonb
-			) AS results,
-			(SELECT COUNT(*)::int FROM event_scores WHERE participant_id = p.id) AS shots_recorded
+			) AS results
 		FROM event_participants p
 		LEFT JOIN users u ON u.id = p.user_id
 		LEFT JOIN categories cat ON cat.id = p.category_id
@@ -907,11 +906,10 @@ func (r *EventRepository) Standings(ctx context.Context, eventID string, rules m
 	for rows.Next() {
 		var row model.EventStandingRow
 		var resultsRaw []byte
-		var shotsRecorded int
 		if err := rows.Scan(
 			&row.ParticipantID, &row.UserID, &row.DisplayName,
 			&row.Team, &row.CategoryID, &row.CategoryLabel, &row.WeaponClass,
-			&resultsRaw, &shotsRecorded,
+			&resultsRaw,
 		); err != nil {
 			return nil, fmt.Errorf("scan standings: %w", err)
 		}
@@ -921,7 +919,12 @@ func (r *EventRepository) Standings(ctx context.Context, eventID string, rules m
 		}
 		points := 0
 		hits := 0
+		// Every shot has a result, so the tallies add up to the shots recorded. The
+		// live board asks this every few seconds for each viewer, and a second
+		// COUNT(*) per participant read all the same rows again.
+		shotsRecorded := 0
 		for token, n := range counts {
+			shotsRecorded += n
 			if rules.Points != nil {
 				if v, ok := rules.Points[token]; ok {
 					points += v * n
