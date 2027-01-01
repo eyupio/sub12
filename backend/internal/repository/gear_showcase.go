@@ -75,8 +75,7 @@ func simExclusion(alias string, exclude bool) string {
 // GetRiflePersonal returns the owner's aggregate record with one rifle,
 // combining score-card totals with pellet-test group figures.
 func (r *GearShowcaseRepository) GetRiflePersonal(ctx context.Context, rifleID, userID string) (*model.GearPersonalStats, error) {
-	var s model.GearPersonalStats
-	err := r.db.QueryRow(ctx, `
+	s, err := scanGearPersonal(r.db.QueryRow(ctx, `
 		WITH cards AS (
 			SELECT * FROM score_cards
 			WHERE rifle_id = $1 AND user_id = $2 AND is_draft = FALSE
@@ -104,23 +103,16 @@ func (r *GearShowcaseRepository) GetRiflePersonal(ctx context.Context, rifleID, 
 			  WHERE rifle_id = $1 AND user_id = $2 AND is_draft = FALSE AND group_count > 0),
 			(SELECT ROUND(AVG(average_group_size_mm)::numeric, 2) FROM pellet_test_sessions
 			  WHERE rifle_id = $1 AND user_id = $2 AND is_draft = FALSE AND group_count > 0)
-	`, rifleID, userID).Scan(
-		&s.CardCount, &s.ShotsFired, &s.BestScore, &s.BestXCount, &s.BestCardID,
-		&s.AvgScore, &s.AvgXCount, &s.StdDev, &s.Rolling10Avg,
-		&s.FirstUsed, &s.LastUsed, &s.ActiveDays, &s.PerfectShots,
-		&s.TestCount, &s.GroupCount, &s.BestGroupMM, &s.AvgGroupMM,
-	)
+	`, rifleID, userID))
 	if err != nil {
 		return nil, fmt.Errorf("get rifle personal stats: %w", err)
 	}
-	s.XPercentage = xPercentage(s.AvgXCount)
-	return &s, nil
+	return s, nil
 }
 
 // GetPelletPersonal mirrors GetRiflePersonal for a pellet.
 func (r *GearShowcaseRepository) GetPelletPersonal(ctx context.Context, pelletID, userID string) (*model.GearPersonalStats, error) {
-	var s model.GearPersonalStats
-	err := r.db.QueryRow(ctx, `
+	s, err := scanGearPersonal(r.db.QueryRow(ctx, `
 		WITH cards AS (
 			SELECT * FROM score_cards
 			WHERE pellet_id = $1 AND user_id = $2 AND is_draft = FALSE
@@ -148,14 +140,26 @@ func (r *GearShowcaseRepository) GetPelletPersonal(ctx context.Context, pelletID
 			  WHERE pellet_id = $1 AND user_id = $2 AND is_draft = FALSE AND group_count > 0),
 			(SELECT ROUND(AVG(average_group_size_mm)::numeric, 2) FROM pellet_test_sessions
 			  WHERE pellet_id = $1 AND user_id = $2 AND is_draft = FALSE AND group_count > 0)
-	`, pelletID, userID).Scan(
+	`, pelletID, userID))
+	if err != nil {
+		return nil, fmt.Errorf("get pellet personal stats: %w", err)
+	}
+	return s, nil
+}
+
+// scanGearPersonal reads the one row GetRiflePersonal and GetPelletPersonal
+// select. The targets are matched by position, so both queries must list their
+// columns in this order.
+func scanGearPersonal(row pgx.Row) (*model.GearPersonalStats, error) {
+	var s model.GearPersonalStats
+	err := row.Scan(
 		&s.CardCount, &s.ShotsFired, &s.BestScore, &s.BestXCount, &s.BestCardID,
 		&s.AvgScore, &s.AvgXCount, &s.StdDev, &s.Rolling10Avg,
 		&s.FirstUsed, &s.LastUsed, &s.ActiveDays, &s.PerfectShots,
 		&s.TestCount, &s.GroupCount, &s.BestGroupMM, &s.AvgGroupMM,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("get pellet personal stats: %w", err)
+		return nil, err
 	}
 	s.XPercentage = xPercentage(s.AvgXCount)
 	return &s, nil
