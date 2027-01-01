@@ -16,6 +16,8 @@ APK tracks the rolling `android-latest` pre-release.
 
 ### Fixed
 
+- The delete button beside each feature request in the admin support inbox now
+  has a name, so screen readers say what it deletes instead of just "button".
 - Every field in the pellet test's **Setup & conditions** step is now tied to its
   label, so screen readers announce it and tapping the label focuses it, and the
   Chronograph and Advanced sections say whether they are open.
