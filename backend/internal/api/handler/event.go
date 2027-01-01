@@ -684,16 +684,24 @@ func (h *EventHandler) ResultsCSV(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	for _, s := range scores {
-		_ = writer.Write([]string{
-			ev.Slug,
-			csvSafe(ev.Name),
-			csvSafe(ev.Discipline),
-			csvSafe(displayByID[s.ParticipantID]),
-			csvSafe(teamByID[s.ParticipantID]),
-			strconv.Itoa(s.Lane),
-			strconv.Itoa(s.ShotNumber),
-			s.Result,
-			s.RecordedAt.UTC().Format(time.RFC3339),
-		})
+		_ = writer.Write(eventResultsCSVRow(ev, s, displayByID[s.ParticipantID], teamByID[s.ParticipantID]))
+	}
+}
+
+// eventResultsCSVRow builds one row of the event results CSV. Every
+// user-sourced string is csv-safed so a crafted score result, team name or
+// event title cannot execute as a spreadsheet formula on download. The
+// scorer role is free-text per discipline, so Result must be guarded too.
+func eventResultsCSVRow(ev *model.Event, s *model.EventScore, displayName, team string) []string {
+	return []string{
+		ev.Slug,
+		csvSafe(ev.Name),
+		csvSafe(ev.Discipline),
+		csvSafe(displayName),
+		csvSafe(team),
+		strconv.Itoa(s.Lane),
+		strconv.Itoa(s.ShotNumber),
+		csvSafe(s.Result),
+		s.RecordedAt.UTC().Format(time.RFC3339),
 	}
 }
