@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -135,5 +136,44 @@ func TestStandingsFromCardsLeavesOutRejectedCards(t *testing.T) {
 	assert.Equal(t, 2, rows[1].Position)
 	assert.Zero(t, rows[1].Points)
 	assert.Zero(t, rows[1].HitCount)
+	assert.Zero(t, rows[1].ShotsRecorded)
+}
+
+// seedShotEvent is a per-shot event with entrants who have each fired shots.
+func seedShotEvent(t testing.TB, pool *pgxpool.Pool, owner string, entrants, shots int) string {
+	t.Helper()
+	ctx := context.Background()
+	ev, err := NewEventRepository(pool).Create(ctx, owner, &model.CreateEventInput{
+		Name: "Standings " + owner, Discipline: "benchrest",
+	})
+	require.NoError(t, err)
+	t.Cleanup(func() { _, _ = pool.Exec(ctx, `DELETE FROM events WHERE id = $1`, ev.ID) })
+	_, err = pool.Exec(ctx, `
+		WITH entered AS (
+			INSERT INTO event_participants (event_id, guest_name, created_by)
+			SELECT $1, 'Guest ' || g, $2 FROM generate_series(1, $3::int) g RETURNING id
+		)
+		INSERT INTO event_scores (participant_id, lane, shot_number, result, recorded_by, client_id)
+		SELECT id, 1, n, (ARRAY['X', 'HIT', 'MISS'])[1 + n % 3], $2, id || '-' || n
+		FROM entered, generate_series(1, $4::int) n`, ev.ID, owner, entrants, shots)
+	require.NoError(t, err)
+	return ev.ID
+}
+
+func TestStandingsCountsEveryShotWhateverItScored(t *testing.T) {
+	pool := testPool(t)
+	repo := NewEventRepository(pool)
+	ctx := context.Background()
+	owner := newTestUser(t, pool, "owner", testName(t, "owner"))
+	eventID := seedShotEvent(t, pool, owner, 1, 7) // HIT MISS X HIT MISS X HIT
+	_, err := pool.Exec(ctx, `INSERT INTO event_participants (event_id, guest_name, created_by) VALUES ($1, 'No shots yet', $2)`, eventID, owner)
+	require.NoError(t, err)
+
+	rows, err := repo.Standings(ctx, eventID, model.EventScoringRules{Points: map[string]int{"X": 2, "HIT": 1}})
+	require.NoError(t, err)
+	require.Len(t, rows, 2)
+	assert.Equal(t, 7, rows[0].Points)
+	assert.Equal(t, 5, rows[0].HitCount)
+	assert.Equal(t, 7, rows[0].ShotsRecorded, "a miss scores nothing and is still a shot")
 	assert.Zero(t, rows[1].ShotsRecorded)
 }
