@@ -310,10 +310,10 @@ export default function ScoreHistory() {
     const headers = ['id', 'date', 'time', 'type', 'status', 'score', 'x_count', 'rifle', 'pellet', 'location', 'source']
     const escape = (value: string | number | undefined) => `"${String(value ?? '').replace(/"/g, '""')}"`
     const rows = filtered.map((card) => {
-      const date = scoreDate(card)
       return [
         card.id,
-        date.toISOString().slice(0, 10),
+        // toISOString() on scoreDate's local midnight is the day before in any zone east of UTC.
+        (card.shot_at || card.created_at).slice(0, 10),
         scoreTime(card),
         cardScope(card),
         card.verification,

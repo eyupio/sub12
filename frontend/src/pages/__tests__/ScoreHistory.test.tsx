@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ScoreHistory from '../ScoreHistory'
 import { scoreCardApi, type ScoreCardSummary } from '../../api/scoreCards'
@@ -59,5 +59,27 @@ describe('ScoreHistory — shot_at is a calendar date', () => {
     expect((await screen.findAllByText('13/04/2026')).length).toBeGreaterThan(0)
     expect(screen.queryByText('12/04/2026')).toBeNull()
     expect(screen.getByText(/13 Apr - 19 Apr/)).toBeTruthy()
+  })
+
+  it('exports the day the card was shot, not the day before', async () => {
+    // British Summer Time: local midnight is 23:00 UTC on the previous day.
+    process.env.TZ = 'Europe/London'
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    const createObjectURL = vi.fn<(blob: Blob) => string>(() => 'blob:scores')
+    Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() })
+
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ScoreHistory />
+      </QueryClientProvider>,
+    )
+
+    const button = screen.getByRole('button', { name: 'Export' })
+    await waitFor(() => expect(button).toHaveProperty('disabled', false))
+    fireEvent.click(button)
+
+    const csv = await createObjectURL.mock.calls[0][0].text()
+    expect(csv.split('\n')[1]).toContain('"card-1","2026-04-13"')
   })
 })
